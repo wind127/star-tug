@@ -2,13 +2,15 @@
 
 开着橘猫的小拖船，把海上的星星串成一队。先回灯塔保住这趟收获，还是去外海穿环，再拖 8 颗星回来？船长有 90 秒做决定，旁观的朋友也能用手机出招。
 
-**[下载 v1.1.0 游戏包（ZIP）](https://github.com/wind127/star-tug/releases/download/v1.1.0/star-tug-v1.1.0.zip)** · [版本说明](https://github.com/wind127/star-tug/releases/tag/v1.1.0) · [玩法与开发指南](玩法说明.md) · [初版 v1.0](https://github.com/wind127/star-tug/releases/tag/v1.0.0)
+**[直接开玩](https://wind127.github.io/star-tug/)** · [9∶16 竖屏试玩](https://wind127.github.io/star-tug/portrait.html) · **[下载 v1.1.0 游戏包（ZIP）](https://github.com/wind127/star-tug/releases/download/v1.1.0/star-tug-v1.1.0.zip)** · [版本说明](https://github.com/wind127/star-tug/releases/tag/v1.1.0) · [玩法与开发指南](玩法说明.md) · [初版 v1.0](https://github.com/wind127/star-tug/releases/tag/v1.0.0)
 
 ![戴着海军帽的橘猫驾驶小拖船，身后拖着一串星星](游戏封面.png)
 
 ## 跑第一趟
 
-解压游戏包，用支持 WebGL 2 的 Edge 或 Chrome 打开 `index.html`。单机可离线游玩。想用 9∶16 画面，打开同目录的 `竖屏模式.html`。
+手机或电脑打开[网页版](https://wind127.github.io/star-tug/)，点「出发捞星」就能玩。点「分享游戏」可以让朋友扫码，各自开一局比成绩。想让观众在同一局里出招，请下载游戏包，按下方的局域网说明启动。
+
+离线游玩时，解压游戏包，用支持 WebGL 2 的 Edge 或 Chrome 打开 `index.html`。想用 9∶16 画面，打开同目录的 `竖屏模式.html`。
 
 用 **WASD 或方向键** 朝下开船，捞起几颗星星，再掉头驶进灯塔前的光圈。鼠标按住指向目的地，触屏可拖动驾驶。遇到鲨鱼，朝它按**空格**冲刺，能撞出 3 颗星。按 **Esc** 暂停。
 
