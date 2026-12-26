@@ -8,7 +8,13 @@
 
 ## 跑第一趟
 
-手机或电脑打开[网页版](https://wind127.github.io/star-tug/)，点「出发捞星」就能玩。点「分享游戏」可以让朋友扫码，各自开一局比成绩。想让观众在同一局里出招，请下载游戏包，按下方的局域网说明启动。
+手机扫码或点击下方链接，进入游戏后点「出发捞星」就能玩。
+
+| [普通版 · 跟随屏幕大小](https://wind127.github.io/star-tug/) | [竖屏版 · 固定 9∶16](https://wind127.github.io/star-tug/portrait.html) |
+| :---: | :---: |
+| <img src="docs/qr-game.png" width="164" alt="扫码打开普通版"> | <img src="docs/qr-portrait.png" width="164" alt="扫码打开竖屏版"> |
+
+点「分享游戏」可以让朋友扫码打开相同的画面模式，各自开一局比成绩。想让观众在同一局里出招，请下载游戏包，按下方的局域网说明启动。
 
 离线游玩时，解压游戏包，用支持 WebGL 2 的 Edge 或 Chrome 打开 `index.html`。想用 9∶16 画面，打开同目录的 `竖屏模式.html`。
 
@@ -53,4 +59,6 @@ npm run build
 npm test
 ```
 
-浏览器联机测试使用 `npm run check:browser`，需要 Chromium headless shell。可用 `HEADLESS_SHELL` 指向本机的可执行文件。模型、海水、图标和配乐由代码生成。Three.js 和 qrcode-generator 的许可声明保留在 `index.html` 中。
+运行 `npm run check:browser` 可检查离线捞星、穿环、两种画面的分享二维码、触屏开局和局域网互动。测试需要 Chromium headless shell，可用 `HEADLESS_SHELL` 指向本机的可执行文件。
+
+模型、海水、图标和配乐由代码生成。Three.js 和 qrcode-generator 的许可声明保留在 `index.html` 中。

@@ -1,5 +1,7 @@
 // Integration test never binds to a LAN adapter or uses an installed browser profile.
 const { chromium } = require('playwright-core')
+const QR = require('qrcode-generator')
+const { version } = require('../package.json')
 const fs = require('node:fs'),
   path = require('node:path'),
   assert = require('node:assert/strict')
@@ -79,6 +81,48 @@ async function offshore(browser, errors) {
     await page.close()
   }
 }
+async function webShare(browser, errors) {
+  const base = 'https://wind127.github.io/star-tug/'
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  })
+  page.on('pageerror', (err) => errors.push(err.message))
+  // Serve the local build at the Pages subpath without making public requests.
+  await page.route('**/*', (route) => {
+    const url = new URL(route.request().url())
+    url.search = ''
+    if (url.href === base) return route.fulfill({ path: 'index.html' })
+    if (url.href === base + 'portrait.html') return route.fulfill({ path: '竖屏模式.html' })
+    return route.abort()
+  })
+  try {
+    for (const entry of ['', 'portrait.html']) {
+      const url = base + entry
+      await page.goto(url + '?from=share#play')
+      const game = entry ? page.frameLocator('iframe') : page
+      await game.getByRole('button', { name: '分享游戏' }).tap()
+      const expected = QR(0, 'M')
+      expected.addData(url)
+      expected.make()
+      // Check the actual QR pattern, including the layout and absence of query data.
+      const pattern = expected.createSvgTag(5).match(/<path d="([^"]+)"/)[1]
+      assert.equal(await game.locator('#qr svg path').getAttribute('d'), pattern)
+      assert.equal(
+        await game.locator('#content a').getAttribute('href'),
+        `https://github.com/wind127/star-tug/releases/download/v${version}/star-tug-v${version}.zip`,
+      )
+      await game.locator('#close').tap()
+      await game.locator('#start').tap()
+      await game.locator('#map').waitFor()
+      await game.locator('#cleared').filter({ hasText: '0/4' }).waitFor()
+    }
+    console.log('OK: Pages QR codes, release links and touch start in both layouts')
+  } finally {
+    await page.close()
+  }
+}
 async function main() {
   const browser = await chromium.launch({
     headless: true,
@@ -90,6 +134,7 @@ async function main() {
     const desktop = await browser.newPage({ viewport: { width: 1280, height: 720 } })
     const errors = []
     await offshore(browser, errors)
+    await webShare(browser, errors)
     desktop.on('pageerror', (err) => errors.push(err.message))
     const loadLocal = async (file) => desktop.goto(pathToFileURL(path.resolve(file)).href)
     const capture = async (name) => {
