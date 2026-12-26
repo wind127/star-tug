@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0374b9">
+<title>观众席 · 喵喵捞星号</title>
+<link rel="icon" href="data:,">
+<style>
+* { box-sizing:border-box }
+:root { --ink:#0c395b; --paper:#fffaf0; font-family:"Microsoft YaHei", "PingFang SC", system-ui, sans-serif; color:var(--ink) }
+body { margin:0; min-height:100vh; min-height:100svh; background:linear-gradient(#066ab3,#009dd7 56%,#20c4ce); display:grid; place-items:center; position:relative }
+body::before,body::after { content:""; position:absolute; inset:0; pointer-events:none }
+body::before { opacity:.16; background-image:radial-gradient(ellipse 14px 3px at 37px 85px,white 98%,transparent),radial-gradient(ellipse 27px 4px at 79px 75px,white 98%,transparent),radial-gradient(circle 3px at 143px 27px,white 98%,transparent); background-size:216px 149px }
+body::after { top:auto; height:14%; background:linear-gradient(transparent,#0089bf77) }
+main { max-width:470px; width:100%; z-index:1; position:relative; padding:max(16px,env(safe-area-inset-top)) clamp(14px,5vw,28px) max(22px,env(safe-area-inset-bottom)); user-select:none; -webkit-user-select:none }
+header,.captain,.stats,label,.key,#signal { display:flex; align-items:center }
+header { justify-content:space-between; margin-bottom:clamp(12px,2.2vh,24px) }
+h1 { margin:0; color:var(--paper); font-size:clamp(23px,6vw,28px); letter-spacing:.045em; text-shadow:0 3px #004d89; font-weight:1000; transform:rotate(-2deg) }
+h1 b { color:#ffe476 }
+#signal { font-size:12px; line-height:1; border:1px solid #ffffff60; background:#04447770; padding:8px 10px; border-radius:30px; color:white; font-weight:700; gap:6px }
+#signal::before { content:""; width:8px; height:8px; background:#ffd557; border-radius:50% }
+#signal.live::before { background:#64ffbb; box-shadow:0 0 6px #57ffa9 }
+svg { display:block; flex:none; overflow:visible; stroke:var(--ink); stroke-linejoin:round; stroke-linecap:round; fill:none }
+.captain { gap:12px; justify-content:center; margin-bottom:12px }
+.cat { width:22%; transform:rotate(-7deg); filter:drop-shadow(0 3px 0 #00417e77) }
+.bubble { flex:1; color:var(--ink); background:var(--paper); padding:12px 10px; position:relative; border-radius:19px; font-size:clamp(13px,3.6vw,16px); line-height:1.55; font-weight:800; text-align:center; box-shadow:0 4px #00578377 }
+.bubble::before { content:""; position:absolute; width:16px; height:16px; top:50%; left:-6px; background:inherit; transform:rotate(45deg) }
+.stats { color:white; margin:10px 0 14px; justify-content:space-between; gap:10px; font-size:13px; font-weight:700 }
+.stats span { white-space:nowrap; opacity:.94; letter-spacing:.055em; font-variant-numeric:tabular-nums }
+label { gap:4px; border-radius:14px; background:#00447190; position:relative; padding-left:10px; flex:1; min-width:0; max-width:255px; font-size:13px }
+label svg { width:15px; position:absolute; right:10px; pointer-events:none; stroke:#c9f7ff }
+input { font:inherit; font-weight:600; font-size:16px; background:none; color:white; width:0; flex:1; border:0; padding:8px 30px 8px 6px; outline:none; user-select:text; -webkit-user-select:text }
+input::placeholder { color:#bbf5ff }
+label:focus-within { outline:3px solid #ffe483 }
+.deck { display:grid; grid-template-columns:repeat(2,1fr); gap:clamp(13px,2.1vh,19px) clamp(9px,3vw,16px) }
+button { font:inherit; position:relative; padding:7px 2px 10px; cursor:pointer; color:var(--ink); border:3px solid var(--ink); border-radius:25px; touch-action:manipulation; -webkit-tap-highlight-color:transparent; box-shadow:0 6px var(--ink),0 10px 10px #005e8e4a,inset 0 0 0 4px #fff9; background:linear-gradient(160deg,var(--a),var(--b)); transition:transform .12s,box-shadow .12s; display:flex; flex-direction:column; text-align:center; justify-content:center; align-items:center }
+button::before { content:""; position:absolute; inset:0; border-radius:inherit; background:radial-gradient(ellipse closest-side,#ffffffaa,transparent); pointer-events:none }
+button:active:not(:disabled),button.fired { transform:translateY(5px); box-shadow:0 1px var(--ink),inset 0 0 0 4px #fff9 }
+button:disabled { cursor:default }
+button:focus-visible { outline:4px solid white; outline-offset:3px }
+button svg { width:78%; height:clamp(62px,12svh,116px); filter:drop-shadow(0 4px 0 #00395426) }
+button:nth-child(1) { --a:#fff6a0; --b:#ffbe48 }
+button:nth-child(2) { --a:#cbf8ff; --b:#63b9fc }
+button:nth-child(3) { --a:#d4ffec; --b:#3ce0b5 }
+button:nth-child(4) { --a:#f2deff; --b:#bc99ff }
+.key { justify-content:center; position:absolute; z-index:1; left:10px; top:10px; background:var(--ink); color:white; width:24px; height:24px; border-radius:50%; font-weight:850; font-size:15px }
+strong,small { position:relative }
+strong { font-size:clamp(21px,6vw,26px); font-weight:1000; letter-spacing:.04em; line-height:1.3 }
+small { font-size:13px; font-weight:700; letter-spacing:.05em }
+footer { margin-top:clamp(18px,3svh,32px); background:#03416ccc; border-radius:18px; padding:11px 18px 12px; text-align:center; color:white; font-size:14px; font-weight:700; box-shadow:inset 0 1px 0 #174363 }
+#status { line-height:1.5; min-height:21px }
+.meter { margin-top:7px; height:5px; border-radius:8px; background:#052f52; overflow:hidden }
+#fill { height:100%; border-radius:8px; background:#ffe878; transform:scaleX(0); transform-origin:left }
+@media (max-height:680px) {
+  main { padding-top:10px; padding-bottom:12px }
+  header,.captain { margin-bottom:6px }
+  .bubble { padding:7px 3px }
+  .cat { width:18% }
+  .stats { margin:7px 0 10px }
+  button { border-radius:21px; padding:3px 2px 7px }
+  button svg { height:10.6svh }
+  footer { margin-top:16px; padding:8px 12px 9px }
+}
+@media (min-width:540px) and (orientation:landscape) and (max-height:590px) {
+  main { max-width:900px }
+  .captain { display:none }
+  .deck { grid-template-columns:repeat(4,1fr) }
+  button svg { height:clamp(62px,18svh,96px); transform:translateX(8px) }
+  .key { width:20px; height:20px; left:7px; top:7px; font-size:13px }
+  header { margin-bottom:8px }
+  .stats { margin-top:0 }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>喵喵<b>捞星</b>号</h1>
+    <div id="signal">正在连船</div>
+  </header>
+  <div class="captain">
+    <svg class="cat" viewBox="0 0 100 86" stroke-width="3.7" aria-hidden="true">
+      <path fill="#fffaf0" d="M13 37Q6 3 16 10L35 22Q49 17 63 21L82 8Q92 2 87 36C105 67 80 80 51 80S-1 68 13 37Z"/>
+      <path fill="#ffac43" stroke="none" d="M15 36Q9 9 17 13L34 24Q40 20 51 21C51 38 36 41 11 46ZM65 23L82 11Q89 8 85 37L89 45Q66 41 65 23"/>
+      <path d="M17 31L16 18L26 26M75 25L84 16L81 30" stroke="none" fill="#fa8791"/>
+      <path d="M31 23Q15 10 40 5Q69 -3 72 14L67 24Z" fill="#fff"/>
+      <path fill="#12578a" d="M30 21Q50 16 69 21Q67 34 49 33Q35 30 30 21Z"/>
+      <path d="M48 10V18M44 13H52" stroke="#ffb22d" stroke-width="4"/>
+      <path d="M27 51Q32 41 37 51M62 51Q68 40 72 51M42 57Q46 62 50 56Q55 62 59 57"/>
+      <path d="M48 54H52L50 56Z" fill="#0c395b"/>
+      <path d="M22 57H28M70 57H76" stroke="#ff9292" stroke-width="5"/>
+      <path d="M3 50L15 53M4 63L15 60M84 53L96 48M85 60L96 62"/>
+      <ellipse cx="26" cy="74" rx="10" ry="8" fill="#fffaf0"/><ellipse cx="72" cy="74" rx="10" ry="8" fill="#fffaf0"/>
+    </svg>
+    <div class="bubble">我要把星星拖回灯塔。<br>帮我一把？还是放鲨鱼？</div>
+  </div>
+  <div class="stats">
+    <label>昵称<input id="name" aria-label="观众昵称" placeholder="取个昵称" autocomplete="off" maxlength="10" spellcheck="false">
+      <svg viewBox="0 0 20 20" stroke-width="2" aria-hidden="true"><path d="M2 18L3 13L14 2Q15 1 17 3T18 6L7 17ZM12 5L15 8"/></svg>
+    </label>
+    <span id="room"></span>
+  </div>
+  <div class="deck">
+    <button type="button" disabled>
+      <span class="key">1</span>
+      <svg viewBox="0 0 136 100" stroke-width="3.6" aria-hidden="true">
+        <g transform="rotate(-12 70 50)">
+          <path d="M53 29L65 8Q70 1 75 9L86 29L110 33Q119 34 113 42L96 60L100 82Q101 92 91 88L70 77L49 88Q39 92 40 82L44 60L27 42Q21 34 30 33Z" fill="#ffb11a"/>
+          <path d="M53 31L66 10Q70 4 74 11L86 31L109 35Q116 35 109 43L91 58L96 79L70 67L43 81L46 59L30 42Q24 35 34 35Z" fill="#ffe65c" stroke="none"/>
+          <path d="M58 32L68 15M39 40L46 39" stroke="#fffbd1" stroke-width="5"/>
+          <path d="M53 49V54M84 49V54" stroke-width="6"/>
+          <path d="M64 56Q69 63 74 56"/>
+          <path d="M47 56H50M87 56H90" stroke="#ff826d" stroke-width="5"/>
+        </g>
+        <path fill="#fff" d="M25 54L29 62L37 65L29 68L25 77L22 68L14 65L22 62ZM107 7L109 14L117 16L109 20L107 27L104 20L97 16L104 14Z" stroke-width="2.5"/>
+        <path stroke="#fff" d="M14 43L23 32M111 78L122 65"/>
+      </svg>
+      <strong>星雨</strong><small>撒下金星</small>
+    </button>
+    <button type="button" disabled>
+      <span class="key">2</span>
+      <svg viewBox="0 0 136 100" stroke-width="3.6" aria-hidden="true">
+        <g transform="rotate(9 68 50)">
+          <path d="M94 52Q108 38 126 40L116 56L122 73Q105 70 97 60Z" fill="#5488d2"/>
+          <path d="M59 32Q58 14 80 5L81 33" fill="#5181c4"/>
+          <path d="M14 62C10 37 48 16 74 24Q95 28 105 52Q110 72 74 83C42 93 19 86 14 62Z" fill="#5d9df0"/>
+          <path d="M16 60Q39 43 76 55Q91 59 101 59C90 80 29 103 16 60" fill="#fff" stroke="none"/>
+          <path d="M24 60Q55 65 75 49Q68 87 41 78Q28 74 24 60Z" fill="#652f5e"/>
+          <path d="M27 61L35 69L41 61L48 69L55 58L64 63L72 52Q53 63 27 61Z" stroke-width="1.8" fill="#fff"/>
+          <path d="M38 73Q50 69 60 74Q50 81 38 73" fill="#ff878c" stroke="none"/>
+          <path d="M37 44L27 38M55 43L67 34" stroke-width="5"/>
+          <path d="M34 46L34 47M59 45L59 46" stroke-width="6"/>
+          <path d="M78 61Q91 55 104 76Q88 79 73 70" fill="#456db0"/>
+          <path d="M85 39L89 44M80 42L84 47" stroke-width="2.5"/>
+          <path d="M41 31L50 28" stroke="#b4deff" stroke-width="4"/>
+        </g>
+        <path d="M16 83Q26 71 37 83T58 83M87 87Q99 76 109 83T126 80" stroke="#fff" stroke-width="5"/>
+      </svg>
+      <strong>鲨鱼</strong><small>咬断星链</small>
+    </button>
+    <button type="button" disabled>
+      <span class="key">3</span>
+      <svg viewBox="0 0 136 100" stroke-width="3.6" aria-hidden="true">
+        <g transform="rotate(-8 70 50)">
+          <path d="M70 6Q87 19 109 21Q112 77 70 94Q29 78 31 21Q55 18 70 6Z" fill="#fff"/>
+          <path d="M70 16Q89 28 100 28Q100 67 70 84Q40 68 40 28Q56 25 70 16Z" fill="#24bbaf"/>
+          <path d="M70 18V81Q42 66 42 30Q56 27 70 18Z" fill="#64e6d0" stroke="none"/>
+          <path d="M70 30L76 41L90 44L80 53L82 66L70 60L58 66L60 53L50 44L64 41Z" fill="#ffee77" stroke-width="3"/>
+          <path d="M45 34L51 32" stroke="white" stroke-width="4"/>
+        </g>
+        <path fill="#fff" d="M24 45L27 54L36 57L27 60L24 69L21 60L13 57L21 54ZM114 52L117 59L124 62L117 65L114 72L111 65L104 62L111 59Z" stroke-width="2.5"/>
+        <circle cx="107" cy="16" r="5" fill="#fff" stroke-width="2.5"/>
+      </svg>
+      <strong>护盾</strong><small>保护船队</small>
+    </button>
+    <button type="button" disabled>
+      <span class="key">4</span>
+      <svg viewBox="0 0 136 100" stroke-width="3.6" aria-hidden="true">
+        <g transform="rotate(-12 70 50)">
+          <path d="M23 35L50 74L51 89Q69 95 80 75L110 52L123 35Z" fill="#8261d8"/>
+          <path d="M32 50Q60 76 111 48Q109 62 95 65Q57 82 40 67Q30 61 32 50Z" fill="#d6b5ff"/>
+          <path d="M47 72Q62 82 90 68Q78 85 50 83Z" fill="#b998fa"/>
+          <path d="M112 20C87 1 18 9 18 33C16 59 108 67 125 33Q127 20 112 20Z" fill="#b895fc"/>
+          <path d="M98 28C92 22 61 18 46 28S54 51 88 42Q107 37 98 28Z" fill="#5e499e" stroke="none"/>
+          <path d="M93 12C60 6 16 17 25 35C36 56 104 52 106 31C108 16 55 17 51 30C47 40 77 41 83 30" stroke="#fff" stroke-width="5"/>
+        </g>
+        <path d="M28 22L25 13M41 18L45 10M108 71L121 65M20 64L13 59" stroke-width="4"/>
+      </svg>
+      <strong>漩涡</strong><small>卷走小船</small>
+    </button>
+  </div>
+  <footer>
+    <div id="status" role="status" aria-live="polite">正在连接船长…</div>
+    <div class="meter"><div id="fill"></div></div>
+  </footer>
+</main>
+<script>
+const route = location.pathname;
+const buttons = Array.from(document.querySelectorAll('button'));
+const nameBox = document.querySelector('#name');
+const statusLine = document.querySelector('#status');
+const signal = document.querySelector('#signal');
+const fill = document.querySelector('#fill');
+document.querySelector('#room').textContent = '房间 ' + route.split('/').pop();
+nameBox.value = '浪花猫' + Math.floor(100 + Math.random() * 900);
+const storageKey = 'star-tug-' + route;
+try { nameBox.value = sessionStorage.getItem(storageKey) || nameBox.value } catch {}
+nameBox.addEventListener('focus', () => nameBox.select());
+nameBox.addEventListener('keydown', e => { if (e.key === 'Enter') nameBox.blur() });
+let state, feed, busy = false, until = 0, cooldown = 3000, note = '', noteUntil = 0;
+function render() {
+  const left = Math.max(0, until - Date.now());
+  const ready = state?.playing && !busy && !left;
+  const badge = !state ? '正在连船' : !state.connected ? '船长离线' : !state.playing ? '等待开船' : '正在航行';
+  const text = !state ? '连接中，请确保和船长在同一局域网' :
+    !state.connected ? '等船长打开本机游戏页面' :
+    !state.playing ? '船长开始或继续航行后就能出招' :
+    busy ? '正在发出指令…' :
+    note && Date.now() < noteUntil ? note :
+    left ? '休息一下，' + Math.ceil(left / 1000) + ' 秒后可出招' :
+    '点一下出招，每 ' + Math.ceil(cooldown / 1000) + ' 秒一次';
+  if (signal.textContent !== badge) signal.textContent = badge;
+  if (statusLine.textContent !== text) statusLine.textContent = text;
+  signal.classList.toggle('live', !!state?.playing);
+  for (const btn of buttons) if (btn.disabled === !!ready) btn.disabled = !ready;
+  fill.style.transform = 'scaleX(' + (state?.playing ? 1 - Math.min(1, left / cooldown) : 0) + ')';
+}
+function connect() {
+  feed?.close();
+  feed = new EventSource(route + '/watch');
+  feed.onmessage = e => {
+    state = JSON.parse(e.data);
+    cooldown = state.cooldown;
+    render();
+  };
+  feed.onerror = () => { state = null; render() };
+}
+function notice(text, ms = 1500) {
+  note = text;
+  noteUntil = Date.now() + ms;
+  render();
+}
+async function fire(index) {
+  if (!state?.playing || busy || Date.now() < until) return;
+  const name = nameBox.value.normalize('NFKC').trim();
+  if (!/^[\p{L}\p{N}_. -]{1,10}$/u.test(name)) return notice('昵称限 1 到 10 个字，可用汉字、字母或数字', 3000);
+  try { sessionStorage.setItem(storageKey, name) } catch {}
+  busy = true;
+  const btn = buttons[index];
+  btn.classList.add('fired');
+  setTimeout(() => btn.classList.remove('fired'), 220);
+  render();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch(route + '/cast', {
+      method:'POST', headers:{ 'Content-Type':'application/json' },
+      body:JSON.stringify({ name, cmd:index + 1 }), signal:controller.signal
+    });
+    const result = await response.json();
+    if (response.ok) {
+      until = Date.now() + result.cooldown;
+      notice('已发出「' + btn.querySelector('strong').textContent + '」！');
+    } else if (result.retry) {
+      until = Date.now() + result.retry;
+      notice('海上有点挤，稍等一下', 900);
+    } else notice(result.error || '发送失败，请稍后再试');
+  } catch { notice('没收到回执，请检查网络') }
+  finally { clearTimeout(timeout); busy = false; render() }
+}
+buttons.forEach((button, i) => button.addEventListener('click', () => fire(i)));
+window.addEventListener('pagehide', () => { feed?.close(); state = null; render() });
+window.addEventListener('pageshow', connect);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { feed?.close(); state = null; render() }
+  else if (!feed || feed.readyState === EventSource.CLOSED) connect();
+});
+setInterval(render, 100);
+</script>
+</body>
+</html>

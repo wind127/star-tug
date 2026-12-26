@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14bccc">
+<title>喵喵捞星号</title>
+<link rel="icon" href="data:,">
+<style>/*CSS*/</style>
+</head>
+<body data-mode="menu">
+<main id="game">
+  <canvas id="sea" aria-label="捞星海域，可拖动驾驶"></canvas>
+  <div id="vignette"></div>
+  <div id="home">
+    <h1 id="logo"></h1>
+    <p>捞起星星，拖回灯塔！</p>
+    <button class="primary" id="start"><i data-icon="play"></i>出发捞星</button>
+    <div class="mission">90 秒挑战 · 目标 30 星</div>
+    <div id="record" hidden></div>
+  </div>
+  <div id="hints"><span class="keys"><kbd>WASD</kbd> 或方向键驾驶 <kbd>空格</kbd> 冲刺</span><span class="touch">拖动驾驶，点闪电冲刺</span></div>
+  <div id="hud" hidden>
+    <div id="progress" class="pill"><i data-icon="star"></i><b id="score">0</b><span id="target"> / 30</span><em><u id="fill"></u></em></div>
+    <div id="timer" class="pill"><i data-icon="clock"></i><b id="clock">1:30</b></div>
+    <div id="docktag"><i data-icon="goal"></i><span>回港</span></div>
+    <div id="direction" hidden><i data-icon="goal"></i><span></span></div>
+    <div id="cargo" hidden></div>
+    <div id="tip"></div>
+    <div id="log"></div>
+    <div id="fx"></div>
+    <div id="pad"><div class="pad-title">观众出招</div>
+      <div id="buttons"></div>
+    </div>
+    <button id="dash" aria-label="冲刺（空格）"><i data-icon="bolt"></i><b>冲刺</b><small>空格</small></button>
+    <div id="stick" hidden><span></span></div>
+  </div>
+  <nav>
+    <button class="nav" id="join" aria-label="邀请观众"><i data-icon="invite"></i><span>邀请观众</span></button>
+    <button class="nav" id="sound" aria-label="关闭声音"><i data-icon="sound"></i></button>
+    <button class="nav" id="help" aria-label="怎么玩"><i data-icon="help"></i></button>
+    <button class="nav" id="pause" aria-label="暂停（Esc）" hidden><i data-icon="pause"></i></button>
+  </nav>
+  <div id="veil" hidden>
+    <section id="card" role="dialog" aria-modal="true" aria-labelledby="caption">
+      <button class="nav" id="close" aria-label="关闭窗口"><i data-icon="close"></i></button>
+      <h2 id="caption"></h2>
+      <div id="content"></div>
+      <footer id="actions"></footer>
+    </section>
+  </div>
+  <div id="error" hidden>海面没能加载。请使用启用硬件加速的新版 Edge 或 Chrome，重新打开游戏。</div>
+</main>
+<script>/*JS*/</script>
+</body></html>

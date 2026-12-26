@@ -1,0 +1,23 @@
+{
+  "name": "star-tug",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "build": "node build.cjs",
+    "party": "node party.cjs",
+    "check:browser": "node test/browser.cjs"
+  },
+  "license": "UNLICENSED",
+  "description": "喵喵捞星号原创互动游戏",
+  "dependencies": {
+    "qrcode-generator": "2.0.4",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright-core": "1.59.1",
+    "prettier": "3.6.2"
+  },
+  "type": "module",
+  "private": true
+}
