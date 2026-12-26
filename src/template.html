@@ -24,6 +24,11 @@
   <div id="hud" hidden>
     <div id="progress" class="pill"><i data-icon="star"></i><b id="score">0</b><span id="target"> / 30</span><em><u id="fill"></u></em></div>
     <div id="timer" class="pill"><i data-icon="clock"></i><b id="clock">1:30</b></div>
+    <div id="chart">
+      <canvas id="map" width="300" height="300" aria-label="海图，白箭头是船，黄点是港口，粉环是目标，红点是鲨鱼"></canvas>
+      <span><i data-icon="ring"></i><b id="cleared"></b></span>
+    </div>
+    <div id="race" hidden><i data-icon="ring"></i><b id="leg"></b><span id="countdown"></span><i id="bearing" data-icon="arrow"></i></div>
     <div id="docktag"><i data-icon="goal"></i><span>回港</span></div>
     <div id="direction" hidden><i data-icon="goal"></i><span></span></div>
     <div id="cargo" hidden></div>

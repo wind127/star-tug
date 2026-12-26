@@ -1,10 +1,21 @@
 // Deterministic, renderer-independent simulation. World axes are X (right) and Z (down).
 export const TAU = Math.PI * 2,
-  LIMIT = 24,
+  LIMIT = 44,
   GOAL = 30,
   DURATION = 90,
   DOCK = 3.45,
-  BOOST = 3.2
+  BOOST = 3.2,
+  RING_RADIUS = 2.55,
+  RACE_TIME = 8,
+  RACE_REWARD = 8,
+  MAGNET_TIME = 6,
+  MAGNET_RADIUS = 7,
+  EDDY_REWARD = 5
+// Keep the original supply close to home, even when the outer sea is full.
+const INSHORE = 22.5,
+  INSHORE_STARS = 47
+export const STAR_COUNT = INSHORE_STARS + 76,
+  MAX_STARS = STAR_COUNT + 33
 export const targets = [GOAL, 60, 100, 150]
 export const ranks = ['见习水手', '铜星水手', '银星舵手', '金星船长', '传奇船长']
 export const islands = [
@@ -13,8 +24,16 @@ export const islands = [
   [12, 7, 2.35],
   [13, -10, 2.9],
   [-14, -10, 2.25],
-  [-4, 17.5, 2.35],
+  [-5.6, 18, 2.35],
   [4, -19, 2.2],
+  [12, 22, 2.85],
+  [-14, 25, 3.1],
+  [-36, 11, 2.6],
+  [28, 16, 2.4],
+  [36, -14, 2.6],
+  [-27, -14, 3.15],
+  [16, -27, 3.25],
+  [-18, -34, 2.45],
 ]
 export const commands = ['', '星雨', '鲨鱼', '护盾', '漩涡']
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
@@ -22,6 +41,13 @@ export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export const origin = { x: 0, z: 0 }
 const point = (x, z) => ({ x, z })
 const unit = (a) => point(Math.sin(a), Math.cos(a))
+export const routes = [
+  [point(0, 15), point(0, 26), point(9, 35)],
+  [point(18, 0), point(27, -9), point(37, 1)],
+  [point(-18, 0), point(-27, 9), point(-27, 26)],
+  [point(-6, -16), point(-15, -25), point(-3, -37)],
+]
+const rings = routes.flat()
 function slide(p, margin, edge = LIMIT) {
   const r = Math.hypot(p.x, p.z)
   if (r > edge) {
@@ -54,6 +80,10 @@ export class Voyage {
     this.cool = 0
     this.shield = 0
     this.safe = 0
+    this.magnet = 0
+    this.race = null
+    this.cleared = new Set()
+    this.insideStart = false
     this.tow = []
     this.stars = []
     this.sharks = []
@@ -77,7 +107,15 @@ export class Voyage {
       [6.8, -1],
     ])
       this.addStar(x, z)
-    while (this.stars.length < 47) this.scatter()
+    while (this.stars.length < INSHORE_STARS) this.scatter(false)
+    // Stars around each finish make the magnet useful immediately.
+    for (const [, , end] of routes) {
+      for (let i = 0; i < 5; i++) {
+        const v = unit((i * TAU) / 5)
+        this.addStar(end.x + v.x * 4.2, end.z + v.z * 4.2)
+      }
+    }
+    while (this.stars.length < STAR_COUNT) this.scatter(true)
   }
   random() {
     this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0
@@ -107,17 +145,20 @@ export class Voyage {
     this.stars.push(s)
     return s
   }
-  scatter() {
+  scatter(offshore) {
+    const min2 = offshore ? INSHORE ** 2 : 30
+    const max2 = offshore ? (LIMIT - 1.2) ** 2 : INSHORE ** 2
     for (let i = 0; i < 70; i++) {
       const a = this.random() * TAU,
-        d = Math.sqrt(30 + this.random() * 470)
+        d = Math.sqrt(min2 + this.random() * (max2 - min2))
       const s = point(Math.sin(a) * d, Math.cos(a) * d)
       if (dist(s, this.boat) < 4 || islands.some(([x, z, r]) => dist(s, { x, z }) < r + 1.35)) continue
+      if (rings.some((ring) => dist(s, ring) < RING_RADIUS + 0.7)) continue
       if (this.stars.some((other) => dist(other, s) < 2.2) && i < 58) continue
       this.addStar(s.x, s.z, this.time > 0 ? 0.62 : 0)
       return
     }
-    this.addStar(4 + this.random() * 4, 7)
+    this.addStar(4 + this.random() * 4, offshore ? 29 : 7)
   }
   cast(cmd, name = '') {
     if (this.done || ![1, 2, 3, 4].includes(cmd)) return false
@@ -135,7 +176,7 @@ export class Voyage {
         }
         this.addStar(x, z, 0.7 + i * 0.065)
       }
-      while (this.stars.length > 76) this.stars.shift()
+      while (this.stars.length > MAX_STARS) this.stars.shift()
     }
     if (cmd === 2 || cmd === 4) {
       const theta = p.a + (this.random() - 0.5) * (cmd === 2 ? 3 : 1.4)
@@ -175,6 +216,12 @@ export class Voyage {
     this.emit('dash')
     return true
   }
+  spill(p, count, radius) {
+    for (let i = 0; i < count; i++) {
+      const v = unit((i * TAU) / count)
+      this.addStar(p.x + v.x * radius, p.z + v.z * radius, 0.38)
+    }
+  }
   move(dt, input) {
     const p = this.boat
     const magnitude = Math.hypot(input.x, input.z)
@@ -204,10 +251,62 @@ export class Voyage {
       dx += (x * 4.2 + z * 7.5) * w
       dz += (z * 4.2 - x * 7.5) * w
     }
-    this.eddies = this.eddies.filter((v) => v.life > 0)
     p.x += dx * dt
     p.z += dz * dt
     slide(p, 1.15)
+    this.eddies = this.eddies.filter((v) => {
+      if (v.life <= 0) return false
+      if (this.dash <= 0 || dist(p, v) > 2.5) return true
+      this.spill(v, EDDY_REWARD, 2.7)
+      this.emit('breakEddy', v, EDDY_REWARD)
+      return false
+    })
+  }
+  attach(s) {
+    const end = this.tow.at(-1) || this.boat
+    s.x = end.x
+    s.z = end.z
+    this.tow.push(s)
+    this.bestTow = Math.max(this.bestTow, this.tow.length)
+  }
+  passRings(dt) {
+    const p = this.boat
+    // Turning back is always an option, including during the final double bonus.
+    if (dist(p, origin) < DOCK) {
+      this.race = null
+      this.insideStart = false
+      return
+    }
+    const start = routes.findIndex(([ring], i) => !this.cleared.has(i) && dist(p, ring) <= RING_RADIUS)
+    const entering = start !== -1 && !this.insideStart
+    this.insideStart = start !== -1
+    const race = this.race
+    if (!race) {
+      if (entering) {
+        this.race = { route: start, next: 1, left: RACE_TIME }
+        this.cool = 0
+        this.emit('ring', p, 1)
+      }
+      return
+    }
+    race.left -= dt
+    if (race.left <= 1e-9) {
+      this.race = null
+      this.emit('timeout')
+      return
+    }
+    const path = routes[race.route]
+    if (dist(p, path[race.next]) > RING_RADIUS) return
+    this.cool = 0
+    if (++race.next < path.length) {
+      this.emit('ring', p, race.next)
+      return
+    }
+    this.cleared.add(race.route)
+    this.race = null
+    this.magnet = MAGNET_TIME
+    for (let i = 0; i < RACE_REWARD; i++) this.attach({ id: this.id++ })
+    this.emit('finish', p, RACE_REWARD)
   }
   collect(dt) {
     const p = this.boat
@@ -217,7 +316,7 @@ export class Voyage {
       s.fall -= dt
       if (s.wait > 0 || s.fall > 0) continue
       const d = dist(s, p)
-      const r = this.dash > 0 ? 5 : 2.85
+      const r = this.magnet > 0 ? MAGNET_RADIUS : this.dash > 0 ? 5 : 2.85
       if (d < r) {
         const k = 1 - Math.exp(-dt * (this.dash > 0 ? 22 : 10))
         s.x += (p.x - s.x) * k
@@ -226,11 +325,7 @@ export class Voyage {
       if (d < 1.92 || (this.dash > 0 && d < 3.5)) {
         this.stars.splice(i, 1)
         this.emit('pickup', s, this.tow.length + 1)
-        const end = this.tow.at(-1) || p
-        s.x = end.x
-        s.z = end.z
-        this.tow.push(s)
-        this.bestTow = Math.max(this.bestTow, this.tow.length)
+        this.attach(s)
       }
     }
     let prev = p
@@ -288,10 +383,7 @@ export class Voyage {
         s.life = 0
         this.saves++
         this.emit('parry', s)
-        for (let i = 0; i < 3; i++) {
-          const v = unit((i * TAU) / 3)
-          this.addStar(s.x + v.x * 2, s.z + v.z * 2, 0.38)
-        }
+        this.spill(s, 3, 2)
         continue
       }
       if (!touches && !this.tow.some((star) => dist(star, s) < 1.36)) continue
@@ -321,15 +413,19 @@ export class Voyage {
     const old = this.bonus
     this.time = Math.min(DURATION, this.time + dt)
     if (old !== this.bonus) this.emit('double')
-    for (const k of ['cool', 'dash', 'safe', 'shield']) this[k] = Math.max(0, this[k] - dt)
+    for (const k of ['cool', 'dash', 'safe', 'shield', 'magnet']) this[k] = Math.max(0, this[k] - dt)
     this.move(dt, input)
+    this.passRings(dt)
     this.collect(dt)
     this.hunt(dt)
-    if (this.stars.length > 80) this.stars.splice(0, this.stars.length - 80)
+    if (this.stars.length > MAX_STARS) this.stars.splice(0, this.stars.length - MAX_STARS)
     this.spawn -= dt
     if (this.spawn <= 0) {
-      if (this.stars.length < 47) this.scatter()
-      this.spawn = this.stars.length < 28 ? 0.27 : 0.68
+      if (this.stars.length < STAR_COUNT) {
+        const near = this.stars.filter((s) => dist(s, origin) < INSHORE).length
+        this.scatter(near >= INSHORE_STARS)
+      }
+      this.spawn = this.stars.length < STAR_COUNT - 19 ? 0.27 : 0.68
     }
     if (this.time >= this.nextShark) {
       if (this.sharks.length < 3) this.cast(2)

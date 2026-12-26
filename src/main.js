@@ -1,4 +1,17 @@
-import { Voyage, GOAL, BOOST, clamp, commands, ranks } from './game.js'
+import {
+  Voyage,
+  GOAL,
+  BOOST,
+  RACE_TIME,
+  RACE_REWARD,
+  MAGNET_TIME,
+  EDDY_REWARD,
+  clamp,
+  commands,
+  ranks,
+  routes,
+} from './game.js'
+import { drawChart } from './chart.js'
 import { Ocean } from './world.js'
 import { icon, logo } from './art.js'
 import { Chimes } from './sound.js'
@@ -33,6 +46,7 @@ let time = 0,
   prev = 0,
   slow = 0,
   tipUntil = 0,
+  readyUntil = 0,
   flash = '',
   cargoKey = '',
   lastState = null
@@ -74,6 +88,7 @@ function start() {
   g = new Voyage(Date.now(), onEvent)
   audio.step = audio.next = 0
   tipUntil = 0
+  readyUntil = 0
   flash = ''
   cargoKey = ''
   prev = performance.now()
@@ -97,7 +112,15 @@ function help() {
   return [
     ['star', '驾驶小船靠近星星，把星链拖进灯塔前的光圈。90 秒内拿到 30 星就达标，再冲 60、100、150 星。'],
     ['goal', '每趟多拖 4 颗就奖励 1 星。最后 15 秒回港得分翻倍，时间到还在海上的星星不计分。'],
-    ['shark', '鲨鱼追队尾！按空格或点闪电，朝鲨鱼冲刺能撞出 3 颗星。冲刺还能挣脱漩涡。'],
+    [
+      'ring',
+      `从海图上的粉环出发，跟箭头在 ${RACE_TIME} 秒内再穿两环。每过一环刷新冲刺，每条航线限赢一次，超时可重试。`,
+    ],
+    [
+      'magnet',
+      `跑完航线，船尾多 ${RACE_REWARD} 颗星，接下来 ${MAGNET_TIME} 秒自动吸星。白箭头是你，黄点是港口，红点是鲨鱼。`,
+    ],
+    ['shark', `按空格或点闪电冲刺，撞飞鲨鱼掉 3 颗星，冲破漩涡中心掉 ${EDDY_REWARD} 颗星。`],
     [
       'shield',
       webPlay
@@ -120,7 +143,7 @@ function party() {
     return (
       '<p>朋友用手机扫码就能开一局。比比看谁能拖回更多星星！</p>' +
       qrCode(url) +
-      '<p>网页版各自计分。想让朋友在同一局里出招，可以在电脑上<a href="https://github.com/wind127/star-tug/releases/latest" target="_blank" rel="noopener noreferrer">下载局域网版</a>。</p>'
+      '<p>网页版各自计分。想让朋友在同一局里出招，可以在电脑上<a href="https://github.com/wind127/star-tug/archive/refs/heads/main.zip" target="_blank" rel="noopener noreferrer">下载局域网版</a>。</p>'
     )
   }
   if (!ready || !room)
@@ -150,9 +173,24 @@ function summary() {
     g.bestTow +
     '</b></span><span>撞飞鲨鱼<b>' +
     g.saves +
+    '</b></span><span>跑完航线<b>' +
+    g.cleared.size +
+    '/' +
+    routes.length +
     '</b></span></div><p>最高纪录 ' +
     best +
     ' 星</p>'
+  )
+}
+function pauseInfo() {
+  const next = g.race
+    ? '跟着箭头穿过下一环！'
+    : g.cleared.size < routes.length
+      ? '驶入粉环开始挑战。'
+      : '全部完成！'
+  return (
+    `<p>已入账 ${g.score} 星，船后还拖着 ${g.tow.length} 颗。<br>现在回港能拿 ${g.value} 星。</p>` +
+    `<p>已跑完 ${g.cleared.size} / ${routes.length} 条航线。${next}</p>`
   )
 }
 function modal(kind) {
@@ -169,18 +207,8 @@ function modal(kind) {
   label('caption', titles[kind])
   show('close', kind !== 'end')
   $('actions').replaceChildren()
-  $('content').innerHTML =
-    kind === 'help'
-      ? help()
-      : kind === 'join'
-        ? party()
-        : kind === 'pause'
-          ? '<p>船舱已入账 ' +
-            g.score +
-            ' 星，船后还拖着 ' +
-            g.tow.length +
-            ' 颗。</p><p>拖回灯塔前的光圈才算得分。</p>'
-          : summary()
+  const content = { help, join: party, pause: pauseInfo, end: summary }
+  $('content').innerHTML = content[kind]()
   if ($('address')) {
     label('address', room.url)
     label('online', '已上船 ' + room.count + ' 人')
@@ -284,7 +312,7 @@ function onEvent({ type, x, z, n, extra }) {
       break
     case 'pickup':
       world.burst(x, z, 10, 0xffdf2a, 0.68)
-      if (n % 4 === 0) pop('连拖奖励 +1', x, z)
+      if (n % 4 === 0 && !g.magnet) pop('连拖奖励 +1', x, z)
       break
     case 'bank':
       world.burst(x, z, 58, 0xffe429, 1.23)
@@ -294,6 +322,22 @@ function onEvent({ type, x, z, n, extra }) {
     case 'parry':
       world.burst(x, z, 35, 0x9deaff)
       pop('撞飞！掉落 3 星', x, z)
+      break
+    case 'breakEddy':
+      world.burst(x, z, 44, 0xc597ff)
+      pop('冲破漩涡！掉落 ' + n + ' 星', x, z)
+      break
+    case 'ring':
+      world.burst(x, z, 27, 0xff5285)
+      readyUntil = g.time + 1.2
+      break
+    case 'finish':
+      world.burst(x, z, 62, 0xffcc31, 1.3)
+      readyUntil = g.time + 1.2
+      announce(`穿环成功！拖上 ${n} 颗星，吸星 ${MAGNET_TIME} 秒`, 2.6)
+      break
+    case 'timeout':
+      announce('穿环超时，再进粉环就能重试')
       break
     case 'bite':
       if (!reduced) world.shake = 0.54
@@ -326,7 +370,23 @@ function onEvent({ type, x, z, n, extra }) {
       modal('end')
   }
 }
+function navigation() {
+  drawChart($('map'), g)
+  label('cleared', g.cleared.size + '/' + routes.length)
+  const race = g.race
+  show('race', !!race)
+  show('tip', !race)
+  if (!race) return
+  const path = routes[race.route]
+  const target = path[race.next]
+  const angle = Math.atan2((target.z - g.boat.z) * Math.sin(world.angle), target.x - g.boat.x)
+  $('bearing').style.transform = 'rotate(' + angle + 'rad)'
+  label('leg', '穿环 ' + race.next + '/' + path.length)
+  label('countdown', (Math.ceil(race.left * 10) / 10).toFixed(1) + 's')
+  $('race').classList.toggle('urgent', race.left < 3)
+}
 function update() {
+  navigation()
   const left = Math.ceil(g.left)
   $('progress').classList.toggle('long', g.target >= 100)
   label('score', g.score)
@@ -335,6 +395,7 @@ function update() {
   label('clock', Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'))
   $('timer').classList.toggle('hot', g.bonus === 2)
   $('dash').classList.toggle('cool', g.cool > 0)
+  $('dash').classList.toggle('refreshed', g.cool === 0 && g.time < readyUntil)
   $('dash').style.setProperty('--power', (1 - g.cool / BOOST) * 100 + '%')
   $('dash').querySelector('b').textContent = g.cool > 0 ? Math.max(0.1, g.cool).toFixed(1) : '冲刺'
   const boat = world.project(g.boat.x, g.boat.z, 0)
@@ -349,12 +410,13 @@ function update() {
     port.y < h - 65 &&
     !(port.y > h - 116 && (port.x < 345 || port.x > w - 125))
   show('docktag', visible)
-  show('direction', !visible)
+  const pointHome = !visible && (!g.race || (g.left <= 7 && g.tow.length > 0))
+  show('direction', pointHome)
   if (visible) {
     const offset = clamp(h * 0.047, 18, 45)
     xy($('docktag'), port.x, port.y - offset)
     $('docktag').querySelector('span').textContent = g.tow.length ? '回港 +' + g.value : '回港'
-  } else {
+  } else if (pointHome) {
     const a = Math.atan2(port.y - boat.y, port.x - boat.x)
     const dx = Math.cos(a),
       dy = Math.sin(a)
@@ -367,25 +429,30 @@ function update() {
     xy($('direction'), boat.x + dx * r, boat.y + dy * r)
     $('direction').style.setProperty('--a', a + 'rad')
   }
-  const cargo = g.tow.length + '-' + Math.ceil(g.shield)
+  const cargo = g.tow.length + '-' + Math.ceil(g.shield) + '-' + Math.ceil(g.magnet)
   if (cargoKey !== cargo) {
     cargoKey = cargo
     const value =
       (g.tow.length ? icon('star') + ' × ' + g.tow.length : '') +
+      (g.magnet > 0 ? icon('magnet') + Math.ceil(g.magnet) + 's' : '') +
       (g.shield > 0 ? icon('shield') + Math.ceil(g.shield) + 's' : '')
     show('cargo', !!value)
     $('cargo').innerHTML = value
   }
   xy($('cargo'), boat.x, boat.y + clamp((h / (world.cam.top * 2)) * 2.35, 31, 95))
   let tip = ''
-  if (g.time < tipUntil) tip = flash
-  else if (g.left <= 7 && g.tow.length) tip = '快回港！船后的星星还没入账'
+  if (g.left <= 7 && g.tow.length) tip = '快回港！船后的星星还没入账'
+  else if (g.time < tipUntil) tip = flash
   else if (g.bonus === 2) tip = '进港得分 × 2'
+  else if (g.magnet > 0) tip = '吸星中，跟着灯塔指针回港！'
+  else if (g.eddies.length) tip = `冲刺撞进漩涡中心，捞 ${EDDY_REWARD} 颗星！`
+  else if (g.time < 4 && !g.cleared.size && g.tow.length) tip = `穿过粉环，挑战赢 ${RACE_REWARD} 颗星！`
   else if (!g.trips && g.tow.length) tip = '拖进灯塔前的光圈，就能得分'
-  else if (!g.trips && g.time < 9)
+  else if (!g.trips && g.time < 4)
     tip = matchMedia('(pointer:coarse)').matches ? '拖动开船，靠近星星' : '方向键开船，靠近星星'
   else if (g.time > 11 && g.time < 16) tip = '迎着鲨鱼冲刺，撞出 3 颗星！'
   else if (g.time > 18 && g.time < 22) tip = '每趟多拖 4 颗，奖励 1 星'
+  else if (g.cleared.size < routes.length && !g.tow.length) tip = '海图上找粉环，连穿三环赢星星'
   label('tip', tip)
   for (const el of [...$('log').children]) if (g.time >= Number(el.dataset.time)) el.remove()
 }

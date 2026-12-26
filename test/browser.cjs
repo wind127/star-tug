@@ -27,6 +27,58 @@ function executable() {
     }
   }
 }
+async function offshore(browser, errors) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
+  page.on('pageerror', (err) => errors.push(err.message))
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text())
+  })
+  // A fixed launch time seeds the same waves of stars on fast and slow GPUs.
+  const start = 1700000000000
+  await page.clock.install({ time: start - 1000 })
+  await page.clock.pauseAt(start)
+  const advance = async (ms) => {
+    // The simulation caps a single frame at 500 ms.
+    const steps = Math.ceil(ms / 400)
+    for (let i = 0; i < steps; i++) await page.clock.fastForward(Math.round(ms / steps))
+  }
+  const shot = (name) => page.screenshot({ path: path.join(temp, name + '.png') })
+  try {
+    await page.goto(pathToFileURL(path.resolve('index.html')).href)
+    await page.keyboard.press('Enter')
+    await page.keyboard.down('ArrowDown')
+    await advance(1250)
+    assert.equal(await page.textContent('#leg'), '穿环 1/3')
+    await shot('ring')
+    await page.keyboard.press('Escape')
+    const left = await page.textContent('#countdown')
+    await advance(700)
+    assert.equal(await page.textContent('#countdown'), left)
+    await page.keyboard.press('Escape')
+    await page.keyboard.down('ArrowDown')
+    await advance(1030)
+    assert.equal(await page.textContent('#leg'), '穿环 2/3')
+    await page.keyboard.down('ArrowRight')
+    await advance(1440)
+    await page.keyboard.up('ArrowDown')
+    await page.keyboard.up('ArrowRight')
+    await advance(250)
+    assert.equal(await page.textContent('#cleared'), '1/4')
+    assert.equal(await page.textContent('#score'), '0')
+    assert.match(await page.textContent('#cargo'), /[56]s/)
+    await shot('magnet')
+    await page.keyboard.down('ArrowUp')
+    await page.keyboard.down('ArrowLeft')
+    await advance(1660)
+    await page.keyboard.up('ArrowLeft')
+    await advance(3650)
+    await page.keyboard.up('ArrowUp')
+    assert.ok(Number(await page.textContent('#score')) >= 10)
+    console.log('OK: three rings, frozen race timer, magnet and return to harbor')
+  } finally {
+    await page.close()
+  }
+}
 async function main() {
   const browser = await chromium.launch({
     headless: true,
@@ -37,6 +89,7 @@ async function main() {
   try {
     const desktop = await browser.newPage({ viewport: { width: 1280, height: 720 } })
     const errors = []
+    await offshore(browser, errors)
     desktop.on('pageerror', (err) => errors.push(err.message))
     const loadLocal = async (file) => desktop.goto(pathToFileURL(path.resolve(file)).href)
     const capture = async (name) => {

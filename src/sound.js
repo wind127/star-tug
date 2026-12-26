@@ -70,6 +70,17 @@ export class Chimes {
       case 'dash':
         this.note(-8, 0, 0.31, 0.17, 'triangle', 28)
         break
+      case 'ring':
+        this.note(7 * n, 0, 0.32, 0.18)
+        this.note(7 * n + 7, 0.08, 0.36, 0.15)
+        break
+      case 'finish':
+        ;[12, 16, 19, 24, 28].forEach((k, i) => this.note(k, i * 0.065, 0.55, 0.18))
+        break
+      case 'breakEddy':
+        this.note(-5, 0, 0.27, 0.21, 'triangle', 24)
+        this.note(19, 0.14, 0.45, 0.19)
+        break
       case 'cast':
         if (n % 2 === 0) {
           this.note(-12, 0, 0.46, 0.22, 'triangle', 4)
