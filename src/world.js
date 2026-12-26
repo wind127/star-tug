@@ -1,8 +1,8 @@
 import * as T from 'three'
 import { makeBoat, makeStar, makeShark, animateBoat, animateShark } from './crew.js'
 import { makeHarbor, makeIsland, makeBuoy } from './islands.js'
-import { islands, DOCK, LIMIT, TAU, clamp } from './game.js'
-import { makeWater, radial, makeSpiral } from './sea.js'
+import { islands, routes, DOCK, LIMIT, TAU, RING_RADIUS, MAGNET_RADIUS, clamp } from './game.js'
+import { BUOYS, makeWater, radial, makeSpiral } from './sea.js'
 
 const PI = Math.PI
 const vec = new T.Vector3()
@@ -71,6 +71,101 @@ function makeDock(map) {
   return gate
 }
 
+// A striped life ring floats at the edge of the actual checkpoint. All four
+// routes share the meshes, including the arrows that point along the water.
+function makeRelay(map) {
+  const tube = new T.TorusGeometry(RING_RADIUS - 0.15, 0.2, 12, 128)
+  const colors = []
+  for (let i = 0; i < tube.attributes.position.count; i++) {
+    const stripe = Math.round(tube.attributes.uv.getX(i) * 128) % 16
+    const color = stripe < 4 ? 0xfff7df : 0xff3268
+    colors.push(...new T.Color(color).toArray())
+  }
+  tube.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  const band = new T.Mesh(tube, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.49 }))
+  band.rotation.x = -PI / 2
+  const shape = new T.Shape()
+  shape.moveTo(-0.9, 0.16)
+  shape.lineTo(-0.21, -0.42)
+  shape.quadraticCurveTo(0, -0.61, 0.21, -0.42)
+  shape.lineTo(0.9, 0.16)
+  shape.quadraticCurveTo(1.03, 0.78, 0.64, 0.56)
+  shape.lineTo(0, 0.12)
+  shape.lineTo(-0.64, 0.56)
+  shape.quadraticCurveTo(-1.03, 0.78, -0.9, 0.16)
+  const arrow = new T.ShapeGeometry(shape).rotateX(-PI / 2)
+  const chevron = group(
+    new T.Mesh(arrow, new T.MeshBasicMaterial({ color: 0xd82a62 })),
+    place(new T.Mesh(arrow, new T.MeshBasicMaterial({ color: 0xfff8ae })), 0, 0.06, 0, 0.78),
+  )
+  const halo = shadow(map, 6.3, 6.3, 0.6, 0xff5a8b)
+  halo.position.set(0, 0, 0)
+  const gates = routes.map(() => {
+    const arrows = group(place(chevron.clone(), 0, 0, -0.54), place(chevron.clone(), 0, 0, 0.54))
+    const ring = band.clone()
+    const pulse = circle(RING_RADIUS + 0.15, 0.066, 0xfff8f2)
+    return { mesh: group(halo.clone(), ring, pulse, arrows), ring, pulse, arrows }
+  })
+  const treasure = group(
+    place(makeStar(), -1.33, 0, 0, 0.72),
+    place(makeStar(), 1.33, 0, 0, 0.72),
+    place(makeStar(), 0, 0.16, 0, 1.53),
+  )
+  const path = track(12, () => chevron.clone())
+  const magnet = track(3, () => circle(MAGNET_RADIUS, 0.082, 0xfff18a, 96))
+  return {
+    mesh: group(...gates.map((gate) => gate.mesh), treasure, path, magnet),
+    animate(g, t) {
+      const { race, cleared, boat } = g
+      treasure.visible = false
+      gates.forEach(({ mesh, ring, pulse, arrows }, i) => {
+        mesh.visible = race ? race.route === i : !cleared.has(i)
+        if (!mesh.visible) return
+        const n = race ? race.next : 0
+        const target = routes[i][n],
+          next = routes[i][n + 1]
+        mesh.position.set(target.x, 0, target.z)
+        ring.position.y = 0.18 + 0.072 * Math.sin(t * 4)
+        ring.rotation.z = t * 0.48
+        const phase = (t * 0.9) % 1
+        pulse.scale.setScalar(1 + phase * 0.22)
+        pulse.material.opacity = 1 - phase
+        arrows.visible = !!next
+        if (next) {
+          arrows.rotation.y = Math.atan2(next.x - target.x, next.z - target.z)
+          arrows.position.y = 0.29 + 0.14 * Math.sin(t * 5)
+        } else {
+          treasure.visible = true
+          place(treasure, target.x, 0.44 + 0.22 * Math.sin(t * 5), target.z + 0.55)
+          treasure.rotation.z = 0.1 * Math.sin(t * 4)
+        }
+      })
+      path.visible = !!race
+      if (race) {
+        const goal = routes[race.route][race.next]
+        const x = goal.x - boat.x,
+          z = goal.z - boat.z,
+          end = Math.hypot(x, z) - RING_RADIUS - 0.54
+        place(path, boat.x, 0.08, boat.z, 1, Math.atan2(x, z))
+        path.children.forEach((m, i) => {
+          const d = 2.4 + i * 2.3 + ((t * 3.8) % 2.3)
+          m.visible = d < end
+          if (m.visible) place(m, 0, 0, d, Math.min(0.77, end - d, d - 2.4))
+        })
+      }
+      magnet.visible = g.magnet > 0
+      if (magnet.visible) {
+        magnet.position.set(boat.x, 0.02, boat.z)
+        magnet.children.forEach((m, i) => {
+          const u = i ? (t * 0.78 + i / 2) % 1 : 0
+          m.scale.setScalar(1 - 0.8 * u)
+          m.material.opacity = (i ? 0.65 * Math.sin(u * PI) : 0.88) * Math.min(1, g.magnet * 2)
+        })
+      }
+    },
+  }
+}
+
 export class Ocean {
   constructor(canvas) {
     const r = (this.r = new T.WebGLRenderer({
@@ -96,8 +191,10 @@ export class Ocean {
     })
     this.dock = makeDock(map)
     this.scene.add(this.dock)
-    this.buoys = track(32, (i) => {
-      const a = (i * TAU) / 32
+    this.relay = makeRelay(map)
+    this.scene.add(this.relay.mesh)
+    this.buoys = track(BUOYS, (i) => {
+      const a = (i * TAU) / BUOYS
       return place(
         group(makeBuoy(), shadow(map, 1.65, 1.6)),
         Math.sin(a) * (LIMIT + 1),
@@ -129,6 +226,7 @@ export class Ocean {
     this.ring.position.y = -0.86
     this.scene.add(this.shield)
     this.pools = { stars: [], sharks: [], eddies: [] }
+    this.visibleStars = []
     this.factories = {
       stars: () => group(makeStar(), shadow(map, 1.92, 1.63, 0.4), circle(0.77, 0.034, 0xfffee9, 36, 4.15)),
       sharks: () => group(makeShark(), shadow(map, 3.12, 4.01, 0.51), circle(1.94, 0.09, 0xff453e, 48)),
@@ -167,7 +265,7 @@ export class Ocean {
       ? port
         ? Math.max(16, 10.6 / this.ar)
         : Math.max(12.1, 17 / this.ar)
-      : Math.max(22.5, 18 / this.ar)
+      : Math.max(25.5, 18 / this.ar)
     const width = height * this.ar
     Object.assign(this.cam, { left: -width / 2, right: width / 2, top: height / 2, bottom: -height / 2 })
     this.cam.updateProjectionMatrix()
@@ -188,13 +286,9 @@ export class Ocean {
       const [x, z, r] = menu && i < 3 ? menuPos[i] : islands[i]
       isle.visible = !menu || i < 3
       place(isle, x, 0, z, r / 3)
-      this.water.material.uniforms.shore.value[i].set(x, z, r)
     })
     this.water.material.uniforms.menu.value = menu ? 1 : 0
-    this.buoys.visible = this.dock.visible = !menu
-    this.center.x = 0
-    this.center.z = menu ? 0 : 2.6
-    this.parts.length = 0
+    this.buoys.visible = this.dock.visible = this.relay.mesh.visible = !menu
   }
   project(x, z, y = 0) {
     vec.set(x, y, z).project(this.cam)
@@ -287,6 +381,9 @@ export class Ocean {
     if (this.menu !== menu) {
       this.menu = menu
       this.arrange()
+      this.center.x = 0
+      this.center.z = menu ? 0 : 2.6
+      this.parts.length = 0
     }
     const port = this.ar < 0.91,
       w = this.cam.right * 2
@@ -301,9 +398,14 @@ export class Ocean {
     let scale = menu ? (port ? Math.min(1.36, this.cam.top * 0.158) : 1.79) : 1
     const speed = menu ? 0.88 : clamp(Math.hypot(p.vx, p.vz) / 10, 0, 1)
     if (!menu) {
-      const ease = 1 - Math.exp(-dt * 5)
-      this.center.x += (p.x * 0.9 + p.vx * 0.15 - this.center.x) * ease
-      this.center.z += (p.z * 0.92 + p.vz * 0.16 - 0.4 - this.center.z) * ease
+      // Bound camera lag even when dashing at the edge of a narrow screen.
+      const ease = 1 - Math.exp(-dt * 6)
+      const aim = g.race ? routes[g.race.route][g.race.next] : p
+      const follow = (pos, v, target, center) =>
+        pos + clamp((center - pos) * (1 - ease) + (v * 0.2 + (target - pos) * 0.11) * ease, -3, 3)
+      this.center.x = follow(p.x, p.vx, aim.x, this.center.x)
+      this.center.z = follow(p.z, p.vz, aim.z, this.center.z)
+      this.relay.animate(g, t)
     }
     this.shake = Math.max(0, this.shake - dt * 1.1)
     const cx = this.center.x + (Math.random() - 0.5) * this.shake,
@@ -311,7 +413,19 @@ export class Ocean {
     this.cam.position.set(cx, 65 * Math.sin(this.angle), cz + 65 * Math.cos(this.angle))
     this.cam.lookAt(cx, 0, cz)
     this.cam.updateMatrixWorld()
-    this.water.material.uniforms.time.value = t
+    // Only nearby shores can affect the fragment shader. Include the shallow
+    // water shelf beyond the beach, even when the island itself is offscreen.
+    const halfZ = this.cam.top / Math.sin(this.angle)
+    const inView = (x, z, pad) => Math.abs(x - cx) < this.cam.right + pad && Math.abs(z - cz) < halfZ + pad
+    const water = this.water.material.uniforms
+    water.time.value = t
+    let count = 0
+    for (const land of this.land) {
+      const { x, z } = land.position
+      const r = land.scale.x * 3
+      if (land.visible && inView(x, z, r + 5)) water.shore.value[count++].set(x, z, r)
+    }
+    water.shoreCount.value = count
     place(this.hull, p.x, 0, p.z, scale, p.a)
     this.boat.position.y = 0.044 + 0.075 * Math.sin(t * 3.1)
     this.boat.rotation.set(
@@ -327,7 +441,8 @@ export class Ocean {
     this.dock.children[4].scale.y = 0.85 + 0.2 * Math.sin(t * 4)
     this.dock.children[4].position.y = this.dock.children[4].scale.y * 0.5
     this.buoys.children.forEach((b, i) => {
-      b.children[0].position.y = Math.sin(t * 2 + i) * 0.1
+      b.visible = inView(b.position.x, b.position.z, 2)
+      if (b.visible) b.children[0].position.y = Math.sin(t * 2 + i) * 0.1
     })
     const trail = menu
       ? (port
@@ -359,9 +474,18 @@ export class Ocean {
       : g.stars
     const attr = this.rope.geometry.attributes.position
     attr.setXYZ(0, p.x, 0.27, p.z)
-    this.pool('stars', trail.length + loose.length, (m, i) => {
-      const on = i < trail.length,
-        s = on ? trail[i] : loose[i - trail.length]
+    // Keep the whole rope continuous, but size the mesh pool to visible stars.
+    const nearby = this.visibleStars
+    nearby.length = 0
+    trail.forEach((s, i) => {
+      attr.setXYZ(i + 1, s.x, 0.29, s.z)
+      if (inView(s.x, s.z, 2)) nearby.push(s)
+    })
+    const towed = nearby.length
+    for (const s of loose) if (inView(s.x, s.z, s.fall > 0 ? 10 : 2)) nearby.push(s)
+    this.pool('stars', nearby.length, (m, i) => {
+      const on = i < towed,
+        s = nearby[i]
       const size = menu ? (port ? 0.95 : 1.21) : on ? 0.87 : 1.04
       const bob = Math.sin(t * 2.9 + s.id * 8)
       const fall = Math.max(0, s.fall || 0)
@@ -374,7 +498,6 @@ export class Ocean {
       wave.rotation.z = t + s.id
       wave.scale.setScalar(1 + bob * 0.1)
       wave.material.opacity = 0.54 + bob * 0.27
-      if (on) attr.setXYZ(i + 1, s.x, 0.29, s.z)
     })
     this.rope.geometry.setDrawRange(0, trail.length + 1)
     attr.needsUpdate = true

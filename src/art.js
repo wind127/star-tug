@@ -1,5 +1,9 @@
 // Hand-lettered logotype and vector pictograms. No emoji or network fonts.
 const marks = {
+  ring: '<ellipse cx="12" cy="12" rx="10" ry="8" fill="#ff5985" stroke="#692956" stroke-width="1.6"/><ellipse cx="12" cy="12" rx="5.5" ry="3.8" fill="#186787" stroke="white" stroke-width="1.5"/><path d="M5 9q2-3 6-3" stroke="#ffebdb" stroke-width="1.7"/>',
+  magnet:
+    '<path d="M3 4h6v9a3 3 0 0 0 6 0V4h6v9a9 9 0 1 1-18 0Z" fill="#ff6386" stroke="#0b3657" stroke-width="1.6"/><path d="M4 6h4m8 0h4" stroke="white" stroke-width="2.5"/>',
+  arrow: '<path d="m3 8 8 0V3l10 9-10 9v-5H3Z" stroke-width="1.7" fill="#ffda40"/>',
   play: '<path fill="currentColor" stroke="none" d="M6 4.7q0-2.5 2.6-1L21 10.4q2.3 1.5 0 3L8.6 20.6Q6 22 6 19Z"/>',
   pause: '<path stroke-width="5.3" d="M7.7 5v14M16.3 5v14"/>',
   help: '<path stroke-width="3" d="M7 8a5 5 0 1 1 8.3 3.6Q12 13.6 12 15m0 4v.25"/>',

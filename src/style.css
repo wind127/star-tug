@@ -311,6 +311,62 @@ kbd + kbd {
     0 3px var(--deep),
     inset 0 -4px #ffb84a;
 }
+#chart {
+  position: absolute;
+  right: max(var(--gap), env(safe-area-inset-right));
+  top: calc(max(var(--gap), env(safe-area-inset-top)) + var(--btn) + 21px);
+  width: clamp(94px, 17vh, 164px);
+  color: var(--cream);
+  font: 900 clamp(12px, 1.7vh, 16px)/1 Arial, sans-serif;
+}
+#map {
+  display: block;
+  width: 100%;
+  border-radius: 50%;
+  border: var(--edge) solid var(--cream);
+  background: var(--deep);
+  box-shadow: 0 0 0 2px var(--ink), 0 4px 0 var(--deep);
+}
+#chart span,
+#race {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 40px;
+  white-space: nowrap;
+}
+#chart span {
+  top: calc(100% - 0.5em);
+  background: var(--deep);
+  border: 2px solid var(--cream);
+  padding: 0.09em 0.64em 0.09em 0.44em;
+  gap: 0.24em;
+}
+#race {
+  top: calc(max(var(--gap), env(safe-area-inset-top)) + clamp(46px, 5vw, 60px) + 16px);
+  color: #fff;
+  background: #9c2859;
+  font-size: clamp(16px, 1.4vw, 22px);
+  font-variant-numeric: tabular-nums;
+  border: var(--edge) solid var(--cream);
+  box-shadow: 0 3px var(--ink);
+  padding: 0.18em 0.45em;
+  gap: 0.32em;
+}
+#race.urgent {
+  background: #ba3021;
+}
+#countdown {
+  border-left: 1px solid #fff9;
+  padding-left: 0.48em;
+  color: #fff193;
+}
+#bearing {
+  color: var(--ink);
+}
 #pad {
   position: absolute;
   bottom: max(var(--gap), env(safe-area-inset-bottom));
@@ -390,6 +446,18 @@ kbd + kbd {
 }
 #dash.cool {
   filter: saturate(0.54);
+}
+#dash.refreshed::before {
+  content: '冲刺就绪';
+  position: absolute;
+  bottom: calc(100% + 8px);
+  font-size: 0.81em;
+  background: #fff6a4;
+  border-radius: 20px;
+  border: 2px solid var(--ink);
+  padding: 0.13em 0.52em;
+  white-space: nowrap;
+  animation: enter 0.2s;
 }
 #docktag,
 #direction,
@@ -779,6 +847,14 @@ footer {
     font-size: 15px;
     top: calc(max(13px, env(safe-area-inset-top)) + 65px);
   }
+  #race {
+    top: calc(max(13px, env(safe-area-inset-top)) + 51px);
+    font-size: 14px;
+  }
+  #chart {
+    width: clamp(76px, 22vw, 96px);
+    font-size: 11px;
+  }
   #log div {
     font-size: 12px;
   }
@@ -802,6 +878,10 @@ footer {
   }
 }
 @media (max-height: 550px) and (min-aspect-ratio: 91/100) {
+  #chart {
+    width: clamp(64px, 21vh, 88px);
+    top: calc(max(13px, env(safe-area-inset-top)) + 50px);
+  }
   #home p {
     margin: 1vh 0 4vh;
     font-size: 15px;
@@ -825,6 +905,11 @@ footer {
   }
   #tip {
     top: 65px;
+  }
+}
+@media (max-width: 520px) {
+  #chart {
+    top: calc(max(13px, env(safe-area-inset-top)) + 91px);
   }
 }
 @media (max-width: 370px) {

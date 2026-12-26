@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Voyage, dist, LIMIT, origin, GOAL, islands } from '../src/game.js'
+import { Voyage, dist, LIMIT, origin, GOAL, islands, STAR_COUNT, MAX_STARS } from '../src/game.js'
 
 function run(g, seconds, x = 0, z = 0) {
   for (let i = 0; i < Math.ceil(seconds * 90); i++) g.tick(1 / 90, { x, z })
@@ -99,12 +99,12 @@ test('audience payloads and bounded game entities', () => {
     g = new Voyage(9, (e) => events.push(e))
   assert.equal(g.cast(9), false)
   g.cast(1, '观众')
-  assert.equal(g.stars.length, 54)
+  assert.equal(g.stars.length, STAR_COUNT + 7)
   assert.equal(events[0].extra, '观众')
   for (let i = 0; i < 100; i++) g.cast((i % 4) + 1)
   assert.equal(g.sharks.length, 5)
   assert.equal(g.eddies.length, 3)
-  assert.ok(g.shield <= 12 && g.stars.length <= 80)
+  assert.ok(g.shield <= 12 && g.stars.length <= MAX_STARS)
 })
 test('complete 90 seconds under constant audience input and reject postgame commands', () => {
   const events = [],
@@ -116,7 +116,10 @@ test('complete 90 seconds under constant audience input and reject postgame comm
     assert.ok(dist(g.boat, origin) <= LIMIT + 0.01)
     for (const [x, z, r] of islands) assert.ok(dist(g.boat, { x, z }) >= r + 1.14)
     assert.ok(
-      Number.isFinite(g.boat.a) && g.sharks.length <= 5 && g.eddies.length <= 3 && g.stars.length <= 80,
+      Number.isFinite(g.boat.a) &&
+        g.sharks.length <= 5 &&
+        g.eddies.length <= 3 &&
+        g.stars.length <= MAX_STARS,
     )
   }
   assert.equal(g.left, 0)

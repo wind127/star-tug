@@ -1,5 +1,8 @@
 import * as T from 'three'
-import { islands, LIMIT } from './game.js'
+import { islands, LIMIT, TAU } from './game.js'
+
+// Keep a marker at each cardinal point and about five units between buoys.
+export const BUOYS = 4 * Math.round((TAU * (LIMIT + 1)) / 20)
 
 // Shallow sand bars, refracted light and animation of the surf are evaluated in world space.
 export function makeWater() {
@@ -7,6 +10,7 @@ export function makeWater() {
     time: { value: 0 },
     menu: { value: 0 },
     bounds: { value: LIMIT },
+    shoreCount: { value: 0 },
     shore: { value: islands.map((q) => new T.Vector3(...q)) },
   }
   const water = new T.Mesh(
@@ -22,7 +26,8 @@ export function makeWater() {
       fragmentShader: `
     varying vec2 pos;
     uniform float time, bounds, menu;
-    uniform vec3 shore[7];
+    uniform int shoreCount;
+    uniform vec3 shore[${islands.length}];
     float hash(vec2 p){
       vec3 p3=fract(vec3(p.xyx)*.1031);
       p3+=dot(p3,p3.yzx+33.33);
@@ -40,9 +45,10 @@ export function makeWater() {
       vec2 q=p+w*.82;
       float dep=noise(p*.11+vec2(t*.08,0.))*.6+noise(q*.29-t*.11)*.4;
       float dist=100.;
-      for(int i=0;i<7;i++){
+      for(int i=0;i<${islands.length};i++){
+        if(i>=shoreCount)break;
         vec3 isl=shore[i];
-        if(menu<.5||i<3)dist=min(dist,length((p-isl.xy)+w*.46)-isl.z);
+        dist=min(dist,length((p-isl.xy)+w*.46)-isl.z);
       }
       float shelf=1.-smoothstep(-1.8,4.6,dist+dep*.7);
       float depth=clamp(.48+dep*.49-.014*p.y+sin(q.x*.25+q.y*.08+t*.22)*.075,0.,1.);
@@ -62,7 +68,7 @@ export function makeWater() {
       col=mix(col,vec3(.94,1.,.975),clamp(foam,0.,1.)*.94);
       float spr=noise(p*vec2(1.24,5.6)+w*1.4+vec2(t*.26,-t*.78));
       col=mix(col,vec3(.96,1.,1.),smoothstep(.79,.976,spr)*(.23+.46*dep));
-      float belt=1.-smoothstep(.032,.105,abs(length(p)-bounds-.94+.08*sin(atan(p.y,p.x)*32.+t)));
+      float belt=1.-smoothstep(.032,.105,abs(length(p)-bounds-.94+.08*sin(atan(p.y,p.x)*${BUOYS}.+t)));
       col=mix(col,vec3(.92,.99,1.),belt*.74*(1.-menu));
       gl_FragColor=vec4(col,1.);
     }`,
