@@ -31,6 +31,7 @@ const xy = (el, x, y) => {
 const cmdIcons = ['', 'star', 'shark', 'shield', 'swirl']
 const msg = ['', '星雨落下！', '鲨鱼出没！', '护盾开启', '小心漩涡！']
 const audio = new Chimes()
+const webPlay = location.protocol === 'https:'
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 let world,
   g,
@@ -120,24 +121,39 @@ function help() {
       `跑完航线，船尾多 ${RACE_REWARD} 颗星，接下来 ${MAGNET_TIME} 秒自动吸星。白箭头是你，黄点是港口，红点是鲨鱼。`,
     ],
     ['shark', `按空格或点闪电冲刺，撞飞鲨鱼掉 3 颗星，冲破漩涡中心掉 ${EDDY_REWARD} 颗星。`],
-    ['shield', '方向键、WASD 或拖动驾驶。按 1 到 4 体验观众出招，也能邀请同一局域网的朋友。'],
+    [
+      'shield',
+      webPlay
+        ? '方向键、WASD 或拖动驾驶。点击左下角按钮，或按 1 到 4 体验星雨、鲨鱼、护盾和漩涡。'
+        : '方向键、WASD 或拖动驾驶。按 1 到 4 体验观众出招，也能邀请同一局域网的朋友。',
+    ],
   ]
     .map(([k, v]) => '<p class="left">' + icon(k) + v + '</p>')
     .join('')
 }
+function qrCode(url) {
+  const qr = QR(0, 'M')
+  qr.addData(url)
+  qr.make()
+  return '<div id="qr">' + qr.createSvgTag({ cellSize: 5, margin: 14, scalable: true }) + '</div>'
+}
 function party() {
+  if (webPlay) {
+    const url = new URL('./', location.href).href
+    return (
+      '<p>朋友用手机扫码就能开一局。比比看谁能拖回更多星星！</p>' +
+      qrCode(url) +
+      '<p>网页版各自计分。想让朋友在同一局里出招，可以在电脑上<a href="https://github.com/wind127/star-tug/archive/refs/heads/main.zip" target="_blank" rel="noopener noreferrer">下载局域网版</a>。</p>'
+    )
+  }
   if (!ready || !room)
     return '<p>双击游戏目录里的 <b>联机试玩.cmd</b>，在电脑浏览器打开窗口里显示的船长网址。</p><p>再点「邀请观众」，同一 Wi-Fi 下的朋友就能扫码出招。需要电脑已安装 Node.js 20 或更高版本。</p><p>单机时也可以用数字键 1 到 4 体验全部互动。</p>'
-  const qr = QR(0, 'M')
-  qr.addData(room.url)
-  qr.make()
   const local = room.url.startsWith('http://127.0.0.1:')
   return (
     (local
       ? '<p>当前仅可本机测试，连接局域网后重启联机服务即可扫码。</p>'
-      : '<p>同一 Wi-Fi 的观众用手机扫码加入。每 3 秒可以出招一次。</p><div id="qr">' +
-        qr.createSvgTag({ cellSize: 5, margin: 14, scalable: true }) +
-        '</div>') + '<span id="address"></span><p id="online"></p>'
+      : '<p>同一 Wi-Fi 的观众用手机扫码加入。每 3 秒可以出招一次。</p>' + qrCode(room.url)) +
+    '<span id="address"></span><p id="online"></p>'
   )
 }
 function summary() {
@@ -185,7 +201,7 @@ function modal(kind) {
   const titles = {
     help: '怎么玩',
     pause: '靠岸歇一会',
-    join: '邀请观众',
+    join: webPlay ? '分享游戏' : '邀请观众',
     end: g.score >= GOAL ? '满载而归！' : '航行结束',
   }
   label('caption', titles[kind])
@@ -465,6 +481,10 @@ function fire(cmd) {
   if (playing()) g.cast(cmd, '本机体验')
 }
 function controls() {
+  if (webPlay) {
+    $('join').setAttribute('aria-label', '分享游戏')
+    $('join').querySelector('span').textContent = '分享游戏'
+  }
   $('logo').innerHTML = logo()
   for (const i of document.querySelectorAll('[data-icon]')) i.innerHTML = icon(i.dataset.icon)
   commands.forEach((text, i) => {
@@ -530,7 +550,7 @@ function controls() {
     }
     if (panel) {
       if (e.key === 'Tab') {
-        const nodes = Array.from($('card').querySelectorAll('button:not([hidden])'))
+        const nodes = Array.from($('card').querySelectorAll('button:not([hidden]), a[href]'))
         const j = nodes.indexOf(document.activeElement)
         nodes[(j + (e.shiftKey ? -1 : 1) + nodes.length) % nodes.length].focus()
         e.preventDefault()
