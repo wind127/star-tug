@@ -2,7 +2,7 @@
 
 开着橘猫的小拖船，把海上的星星串成一队。先回灯塔保住这趟收获，还是去外海穿环，再拖 8 颗星回来？船长有 90 秒做决定，旁观的朋友也能用手机出招。
 
-**[下载新版游戏与源码（ZIP）](https://github.com/wind127/star-tug/archive/refs/heads/main.zip)** · [玩法与开发指南](玩法说明.md) · [初版 v1.0](https://github.com/wind127/star-tug/releases/tag/v1.0.0)
+**[下载 v1.1.0 游戏包（ZIP）](https://github.com/wind127/star-tug/releases/download/v1.1.0/star-tug-v1.1.0.zip)** · [版本说明](https://github.com/wind127/star-tug/releases/tag/v1.1.0) · [玩法与开发指南](玩法说明.md) · [初版 v1.0](https://github.com/wind127/star-tug/releases/tag/v1.0.0)
 
 ![戴着海军帽的橘猫驾驶小拖船，身后拖着一串星星](游戏封面.png)
 
