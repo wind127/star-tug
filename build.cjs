@@ -16,6 +16,7 @@ const css = esbuild.transformSync(read('src/style.css'), {
   charset: 'utf8',
 }).code
 const html = read('src/template.html')
+  .replace('/*VERSION*/', require('./package.json').version)
   .replace('/*CSS*/', () => css)
   .replace('/*JS*/', () => js.replace(/<\/script/gi, '<\\/script'))
 const licenses = [

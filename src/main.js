@@ -135,15 +135,19 @@ function qrCode(url) {
   const qr = QR(0, 'M')
   qr.addData(url)
   qr.make()
-  return '<div id="qr">' + qr.createSvgTag({ cellSize: 5, margin: 14, scalable: true }) + '</div>'
+  return '<div id="qr">' + qr.createSvgTag({ cellSize: 5, scalable: true }) + '</div>'
 }
 function party() {
   if (webPlay) {
-    const url = new URL('./', location.href).href
+    // Both layouts run the same game. Share the wrapper for a 9:16 session.
+    const portrait = window.frameElement?.hasAttribute('data-portrait')
+    const url = new URL(portrait ? 'portrait.html' : './', location.href).href
+    const release = 'v' + document.querySelector('meta[name="version"]').content
+    const download = `https://github.com/wind127/star-tug/releases/download/${release}/star-tug-${release}.zip`
     return (
-      '<p>朋友用手机扫码就能开一局。比比看谁能拖回更多星星！</p>' +
+      `<p>手机扫码打开${portrait ? '竖屏版' : '网页版'} ${release}，点「出发捞星」就能玩。</p>` +
       qrCode(url) +
-      '<p>网页版各自计分。想让朋友在同一局里出招，可以在电脑上<a href="https://github.com/wind127/star-tug/archive/refs/heads/main.zip" target="_blank" rel="noopener noreferrer">下载局域网版</a>。</p>'
+      `<p>网页版各自计分。想让朋友在同一局里出招，可以在电脑上<a href="${download}" target="_blank" rel="noopener noreferrer">下载局域网版</a>。</p>`
     )
   }
   if (!ready || !room)
