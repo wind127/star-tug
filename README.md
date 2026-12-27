@@ -1,57 +1,55 @@
-# 喵喵捞星号 · Star Tug
+# Star Tug · A 90-second star hunt at sea
 
-开着橘猫的小拖船，把海上的星星串成一队。先回灯塔保住这趟收获，还是去外海穿环，再拖 8 颗星回来？船长有 90 秒做决定，旁观的朋友也能用手机出招。
+**English** · [简体中文](README.zh-CN.md) · **[Play now](https://wind127.github.io/star-tug/)** · [Portrait mode](https://wind127.github.io/star-tug/portrait.html) · [Quick start](#quick-start) · [Invite friends](#give-the-captain-a-hand-or-send-a-shark) · [v1.1.0](https://github.com/wind127/star-tug/releases/tag/v1.1.0)
 
-**[直接开玩](https://wind127.github.io/star-tug/)** · [9∶16 竖屏试玩](https://wind127.github.io/star-tug/portrait.html) · **[下载 v1.1.0 游戏包（ZIP）](https://github.com/wind127/star-tug/releases/download/v1.1.0/star-tug-v1.1.0.zip)** · [版本说明](https://github.com/wind127/star-tug/releases/tag/v1.1.0) · [玩法与开发指南](玩法说明.md) · [初版 v1.0](https://github.com/wind127/star-tug/releases/tag/v1.0.0)
+**Eight stars on the towline. Fifteen seconds left. Can you make it back to the lighthouse?** Steer a cat’s tugboat in this 90-second 3D browser game. Play solo or let friends on the same Wi-Fi use their phones to send a shield or a shark.
 
-![戴着海军帽的橘猫驾驶小拖船，身后拖着一串星星](游戏封面.png)
+[![The boat, pink route rings and harbor map in a live run of Star Tug](实机画面.png)](https://wind127.github.io/star-tug/)
 
-## 跑第一趟
+## Quick start
 
-手机扫码或点击下方链接，进入游戏后点「出发捞星」就能玩。
+**One-line setup prompt** for a local AI assistant
 
-| [普通版 · 跟随屏幕大小](https://wind127.github.io/star-tug/) | [竖屏版 · 固定 9∶16](https://wind127.github.io/star-tug/portrait.html) |
+```text
+Install the offline edition of https://github.com/wind127/star-tug, verify that the WebGL 2 game starts and return the local game path.
+```
+
+[Open the game](https://wind127.github.io/star-tug/) in Chrome or Edge with WebGL 2 and press **出发捞星** (Start). Sail down with WASD or the arrow keys, collect a few stars and turn back into the glowing circle. Watch the score rise as you dock. Drag on a touchscreen or hold the mouse button to steer. Press Space to dash and Esc to pause. The interface is in Chinese.
+
+**Offline** · [Download the v1.1.0 ZIP](https://github.com/wind127/star-tug/releases/download/v1.1.0/star-tug-v1.1.0.zip), extract it and open `index.html` or `竖屏模式.html` for a 9:16 view. Solo play needs no server. The online share code opens separate games. For live spectator moves, use the local network setup below.
+
+## Try the first offshore route
+
+| [Play in your browser](https://wind127.github.io/star-tug/) | [Fixed 9:16 view](https://wind127.github.io/star-tug/portrait.html) |
 | :---: | :---: |
-| <img src="docs/qr-game.png" width="164" alt="扫码打开普通版"> | <img src="docs/qr-portrait.png" width="164" alt="扫码打开竖屏版"> |
+| <img src="docs/qr-game.png" width="164" alt="Open the regular game on a phone"> | <img src="docs/qr-portrait.png" width="164" alt="Open portrait mode on a phone"> |
 
-点「分享游戏」可以让朋友扫码打开相同的画面模式，各自开一局比成绩。想让观众在同一局里出招，请下载游戏包，按下方的局域网说明启动。
+You get a bonus star for every four you bring home. Deliveries in the last 15 seconds score double, so a chain of eight earns 20 points. Undelivered stars score nothing.
 
-离线游玩时，解压游戏包，用支持 WebGL 2 的 Edge 或 Chrome 打开 `index.html`。想用 9∶16 画面，打开同目录的 `竖屏模式.html`。
+1. Find your white arrow on the map. Yellow marks the harbor, red marks sharks and pink rings mark routes. Head down from the lighthouse through the first ring.
+2. Follow the arrows down, then turn toward the lower right. Pass the next two rings in eight seconds. Each ring recharges your dash. If time runs out, try again or head home.
+3. Completing a route adds eight stars and draws in nearby stars for six seconds. Each of the four routes pays once per round. Dash into a shark to knock out three stars.
 
-用 **WASD 或方向键** 朝下开船，捞起几颗星星，再掉头驶进灯塔前的光圈。鼠标按住指向目的地，触屏可拖动驾驶。遇到鲨鱼，朝它按**空格**冲刺，能撞出 3 颗星。按 **Esc** 暂停。
+## Give the captain a hand or send a shark
 
-每趟每满 4 颗多得 1 星。最后 15 秒进港得分翻倍，带着 8 颗回港能拿 20 星。时间到了还没送回去的星星不计分。
-
-## 第一条外海航线
-
-海域半径从 24 扩到 44，可航行范围约为原来的 3.36 倍。港口附近仍有 47 颗星，外海多了 76 颗星和 8 座岛。看右上角海图，白箭头是你的船，黄点是港口，红点是鲨鱼，粉环是航线目标。
-
-1. 从灯塔一直向下开，穿过第一个粉环。沿海面箭头继续向下，过第二环后转向右下方。
-2. 在 **8 秒内**穿完后两环。每过一环都能立即再冲刺。超时可以重试，中途回港也能照常交星。
-3. 到终点后，船尾多 8 颗星，接下来 6 秒自动吸星。找准灯塔方向冲回去，别让鲨鱼咬断星链！每局有四条航线，每条只能赢一次。
-
-![喵喵捞星号的粉色星环和右上角海图](实机画面.png)
-
-## 朋友来帮忙，还是放鲨鱼？
-
-| 数字键 | 观众招式 | 船长会遇到什么 |
+| Key | Move | Effect |
 | --- | --- | --- |
-| 1 | 星雨 | 船边落下 7 颗星 |
-| 2 | 鲨鱼 | 鲨鱼追着星链咬，咬散的星星可以捡回来 |
-| 3 | 护盾 | 6 秒内挡住撕咬和漩涡 |
-| 4 | 漩涡 | 旋流拽偏航线，冲刺撞进中心能击破漩涡，掉出 5 颗星 |
+| 1 | Star shower | Drop seven stars near the boat |
+| 2 | Shark | Chase the towline and scatter stars the captain can recover |
+| 3 | Shield | Block bites and whirlpools for six seconds |
+| 4 | Whirlpool | Pull the boat off course. Dash into the center to break it and release five stars |
 
-单机按数字键就能试招。多人游玩时，电脑和手机连到同一个可信局域网，电脑安装 Node.js 20 或更高版本。
+Test the moves with number keys in solo mode. To let friends play, connect the computer and phones to the same trusted network and install Node.js 20+ on the computer.
 
-1. Windows 双击 `联机试玩.cmd`，其他系统可在游戏目录运行 `node party.cjs`。
-2. 电脑打开终端里显示的船长网址，点「邀请观众」。朋友用手机扫码加入。
-3. 船长关闭邀请窗并出发。朋友看电脑画面，在手机上每 3 秒可以出招一次。结束后在终端按 Ctrl+C。
+1. In the extracted folder, run `node party.cjs` or double-click `联机试玩.cmd` on Windows.
+2. Open the captain URL in the terminal and click **邀请观众** (Invite spectators). Friends scan the QR code on their phones.
+3. Close the invitation and start the run. Spectators can trigger a move every three seconds. Press Ctrl+C in the terminal to stop the server.
 
-观众昵称会出现在船长画面中。请使用化名，别公开房间二维码和局域网地址。当前版本支持本地互动，未接入抖音弹幕、礼物或账号。
+Use nicknames because names appear on the captain’s screen. Keep the room QR code and local address private. There is no Douyin chat, account or gift integration.
 
-## 从源码构建
+## Build from source
 
-开发环境使用 Node.js 22。仓库已包含可运行的 `index.html`。修改源码后运行以下命令。
+The repository includes a playable `index.html`. To rebuild after editing the source, use Node.js 22.
 
 ```sh
 npm ci
@@ -59,6 +57,6 @@ npm run build
 npm test
 ```
 
-运行 `npm run check:browser` 可检查离线捞星、穿环、两种画面的分享二维码、触屏开局和局域网互动。测试需要 Chromium headless shell，可用 `HEADLESS_SHELL` 指向本机的可执行文件。
+Run `npm run check:browser` to check offline play, route rings, QR codes, touch controls and local multiplayer. The test needs Chromium headless shell. Set `HEADLESS_SHELL` to its executable path.
 
-模型、海水、图标和配乐由代码生成。Three.js 和 qrcode-generator 的许可声明保留在 `index.html` 中。
+The game generates models, water, icons and music in code. The Three.js and qrcode-generator notices are in `index.html`. [Chinese guide](玩法说明.md) · [Game cover](游戏封面.png) · [Original release](https://github.com/wind127/star-tug/releases/tag/v1.0.0)
