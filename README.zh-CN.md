@@ -11,12 +11,14 @@
 **一键部署 Prompt**　复制给本机 AI 助手。
 
 ```text
-离线安装 https://github.com/wind127/star-tug，验证 WebGL 2 游戏能启动后给我本机入口。
+请从 https://github.com/wind127/star-tug 下载 v1.1.0 离线包，解压到新目录，用支持 WebGL 2 的浏览器打开 index.html，捞到至少一颗星后回灯塔交星，返回靠港前后的分数和本机入口文件路径。
 ```
 
 用支持 WebGL 2 的 Chrome 或 Edge [打开游戏](https://wind127.github.io/star-tug/)，点「出发捞星」。按 WASD 或方向键朝下开，捞几颗星再驶回灯塔光圈，看到分数上涨就交星成功了。也可以按住鼠标指向目的地或在触屏上拖动。按空格冲刺，Esc 暂停。
 
-**离线玩**　[下载 v1.1.0 游戏包](https://github.com/wind127/star-tug/releases/download/v1.1.0/star-tug-v1.1.0.zip)，解压后打开 `index.html`。想用 9∶16 画面，打开 `竖屏模式.html`。单机无需服务器。网页版「分享游戏」让朋友各自开局。想同一局出招，按下方的局域网说明启动。
+**离线玩**　[下载 v1.1.0 游戏包](https://github.com/wind127/star-tug/releases/download/v1.1.0/star-tug-v1.1.0.zip)，解压到新目录，打开 `index.html`。想用 9∶16 画面，打开 `竖屏模式.html`。点「出发捞星」，按住 ↓ 开到船尾拖上星星，再按 ↑ 驶回灯塔光圈。**靠港时分数上涨，就交星成功了。**
+
+单机无需服务器。网页版「分享游戏」让朋友各自开局。想同一局出招，按下方的局域网说明启动。
 
 主屏和手机端分别跟随各自的浏览器语言。可在任一地址末尾加 `?lang=zh` 或 `?lang=en` 指定中英文。英文主屏点「Set sail」出发，向「Dock」回港。手机端的 Shark 会追击星链，Shield 提供 6 秒保护。部分特效、称号与美术仍为中文。手机英文按钮需用当前源码，v1.1.0 下载包保持中文。
 

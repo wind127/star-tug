@@ -11,14 +11,16 @@
 **One-line setup prompt** for a local AI assistant
 
 ```text
-Install the offline edition of https://github.com/wind127/star-tug, verify that the WebGL 2 game starts and return the local game path.
+Extract the offline v1.1.0 ZIP from https://github.com/wind127/star-tug into a new folder, open index.html in a WebGL 2 browser, collect at least one star and dock at the lighthouse, then report the score before and after docking and the local file path.
 ```
 
 [Open the game in English](https://wind127.github.io/star-tug/?lang=en) in Chrome or Edge with WebGL 2 and press **Set sail**. Sail down with WASD or the arrow keys, collect a few stars and turn back into the glowing circle. Watch the score rise as you dock. Drag on a touchscreen or hold the mouse button to steer. Press Space to dash and Esc to pause.
 
 The captain and phone screens each use the browser’s language. Append `?lang=en` or `?lang=zh` to either URL to override it. **Shark** attacks the chain. **Shield** protects it for six seconds. Some effects, badges and artwork remain in Chinese. Use the current source for English phone controls. The v1.1.0 download is in Chinese.
 
-**Offline** · [Download the v1.1.0 ZIP](https://github.com/wind127/star-tug/releases/download/v1.1.0/star-tug-v1.1.0.zip), extract it and open `index.html` or `竖屏模式.html` for a 9:16 view. Solo play needs no server. The online share code opens separate games. For live spectator moves, use the local network setup below.
+**Offline** · [Download the v1.1.0 ZIP](https://github.com/wind127/star-tug/releases/download/v1.1.0/star-tug-v1.1.0.zip), extract it into a new folder and open `index.html` or `竖屏模式.html` for a 9:16 view. In this Chinese edition, click **出发捞星** (Set sail). Hold ↓ until a star trails the boat, then steer back with ↑ into the lighthouse circle. **Check that the score rises at the dock.**
+
+Solo play needs no server. The online share code opens separate games. For live spectator moves, use the local network setup below.
 
 ## Try the first offshore route
 
