@@ -30,7 +30,7 @@ function executable() {
   }
 }
 async function offshore(browser, errors) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 390, height: 844 }, hasTouch: true })
   page.on('pageerror', (err) => errors.push(err.message))
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text())
@@ -84,6 +84,7 @@ async function offshore(browser, errors) {
 async function webShare(browser, errors) {
   const base = 'https://wind127.github.io/star-tug/'
   const page = await browser.newPage({
+    locale: 'zh-CN',
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
@@ -131,7 +132,7 @@ async function main() {
   })
   let proc
   try {
-    const desktop = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+    const desktop = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 720 } })
     const errors = []
     await offshore(browser, errors)
     await webShare(browser, errors)
@@ -142,6 +143,9 @@ async function main() {
       await desktop.screenshot({ path: path.join(temp, name + '.png') })
     }
     await loadLocal('index.html')
+    await desktop.evaluate(() => localStorage.setItem('star-tug-record-1', 'Infinity'))
+    await desktop.reload()
+    assert.equal(await desktop.locator('#record').isVisible(), false)
     await desktop.waitForSelector('h1 svg')
     await capture('cover')
     await desktop.click('#start')
@@ -180,6 +184,7 @@ async function main() {
     const host = desktop.frameLocator('iframe')
     await host.locator('#join.linked').waitFor()
     const phone = await browser.newPage({
+      locale: 'zh-CN',
       viewport: { width: 390, height: 844 },
       isMobile: true,
       hasTouch: true,

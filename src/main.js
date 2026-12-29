@@ -80,9 +80,13 @@ let dragging = null,
   stick = { x: 0, z: 0 }
 const keys = new Set()
 const playing = () => mode === 'play' && !panel
-try {
-  best = Math.max(0, Number(localStorage.getItem('star-tug-record-1')) || 0)
-} catch {}
+function readRecord() {
+  try {
+    const score = Number(localStorage.getItem('star-tug-record-1'))
+    if (Number.isSafeInteger(score) && score > best) best = score
+  } catch {}
+}
+readRecord()
 function resetInput() {
   keys.clear()
   dragging = null
@@ -411,6 +415,8 @@ function onEvent({ type, x, z, n, extra }) {
       announce('最后 15 秒，进港翻倍！', 3)
       break
     case 'end':
+      // Another tab may have finished a better run while this one was at sea.
+      readRecord()
       wasBest = g.score > best
       best = Math.max(best, g.score)
       try {
