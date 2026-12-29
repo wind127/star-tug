@@ -176,14 +176,33 @@ footer { margin-top:clamp(18px,3svh,32px); background:#03416ccc; border-radius:1
   </footer>
 </main>
 <script>
+const requested = new URLSearchParams(location.search).get('lang');
+const en = requested === 'en' || (requested !== 'zh' && /^en\b/i.test(navigator.language));
 const route = location.pathname;
 const buttons = Array.from(document.querySelectorAll('button'));
 const nameBox = document.querySelector('#name');
 const statusLine = document.querySelector('#status');
 const signal = document.querySelector('#signal');
 const fill = document.querySelector('#fill');
-document.querySelector('#room').textContent = '房间 ' + route.split('/').pop();
-nameBox.value = '浪花猫' + Math.floor(100 + Math.random() * 900);
+if (en) {
+  document.documentElement.lang = 'en';
+  document.title = 'Star Tug · Crew';
+  document.querySelector('h1').textContent = 'Star Tug';
+  document.querySelector('.bubble').textContent = 'Help me tow stars home, or send a shark!';
+  nameBox.parentNode.firstChild.textContent = 'Name';
+  nameBox.placeholder = 'Nickname';
+  nameBox.setAttribute('aria-label', 'Nickname');
+  const moves = [
+    ['Stars', 'Drop 7 stars'], ['Shark', 'Break the chain'],
+    ['Shield', 'Protect for 6s'], ['Swirl', 'Pull the boat'],
+  ];
+  moves.forEach(([name, hint], index) => {
+    buttons[index].querySelector('strong').textContent = name;
+    buttons[index].querySelector('small').textContent = hint;
+  });
+}
+document.querySelector('#room').textContent = (en ? 'Room ' : '房间 ') + route.split('/').pop();
+nameBox.value = (en ? 'WaveCat' : '浪花猫') + Math.floor(100 + Math.random() * 900);
 const storageKey = 'star-tug-' + route;
 try { nameBox.value = sessionStorage.getItem(storageKey) || nameBox.value } catch {}
 nameBox.addEventListener('focus', () => nameBox.select());
@@ -192,8 +211,16 @@ let state, feed, busy = false, until = 0, cooldown = 3000, note = '', noteUntil 
 function render() {
   const left = Math.max(0, until - Date.now());
   const ready = state?.playing && !busy && !left;
-  const badge = !state ? '正在连船' : !state.connected ? '船长离线' : !state.playing ? '等待开船' : '正在航行';
-  const text = !state ? '连接中，请确保和船长在同一局域网' :
+  const badge = en ? (!state ? 'Connecting' : !state.connected ? 'Offline' : !state.playing ? 'Waiting' : 'At sea') :
+    !state ? '正在连船' : !state.connected ? '船长离线' : !state.playing ? '等待开船' : '正在航行';
+  const text = en ? (
+    !state ? 'Use the same Wi-Fi as the captain.' :
+    !state.connected ? 'Waiting for the captain to connect.' :
+    !state.playing ? 'Wait for the captain to set sail.' :
+    busy ? 'Sending…' : note && Date.now() < noteUntil ? note :
+    left ? 'Ready in ' + Math.ceil(left / 1000) + 's' :
+    'Tap a move every ' + Math.ceil(cooldown / 1000) + 's'
+  ) : !state ? '连接中，请确保和船长在同一局域网' :
     !state.connected ? '等船长打开本机游戏页面' :
     !state.playing ? '船长开始或继续航行后就能出招' :
     busy ? '正在发出指令…' :
@@ -224,7 +251,7 @@ function notice(text, ms = 1500) {
 async function fire(index) {
   if (!state?.playing || busy || Date.now() < until) return;
   const name = nameBox.value.normalize('NFKC').trim();
-  if (!/^[\p{L}\p{N}_. -]{1,10}$/u.test(name)) return notice('昵称限 1 到 10 个字，可用汉字、字母或数字', 3000);
+  if (!/^[\p{L}\p{N}_. -]{1,10}$/u.test(name)) return notice(en ? 'Use 1–10 letters or digits.' : '昵称限 1 到 10 个字，可用汉字、字母或数字', 3000);
   try { sessionStorage.setItem(storageKey, name) } catch {}
   busy = true;
   const btn = buttons[index];
@@ -241,12 +268,13 @@ async function fire(index) {
     const result = await response.json();
     if (response.ok) {
       until = Date.now() + result.cooldown;
-      notice('已发出「' + btn.querySelector('strong').textContent + '」！');
+      const move = btn.querySelector('strong').textContent;
+      notice(en ? move + ' sent!' : '已发出「' + move + '」！');
     } else if (result.retry) {
       until = Date.now() + result.retry;
-      notice('海上有点挤，稍等一下', 900);
-    } else notice(result.error || '发送失败，请稍后再试');
-  } catch { notice('没收到回执，请检查网络') }
+      notice(en ? 'Busy, try again shortly.' : '海上有点挤，稍等一下', 900);
+    } else notice(en ? 'Could not send. Try again.' : result.error || '发送失败，请稍后再试');
+  } catch { notice(en ? 'Check your connection.' : '没收到回执，请检查网络') }
   finally { clearTimeout(timeout); busy = false; render() }
 }
 buttons.forEach((button, i) => button.addEventListener('click', () => fire(i)));

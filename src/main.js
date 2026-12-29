@@ -7,7 +7,7 @@ import {
   MAGNET_TIME,
   EDDY_REWARD,
   clamp,
-  commands,
+  commands as originalCommands,
   ranks,
   routes,
 } from './game.js'
@@ -18,6 +18,30 @@ import { Chimes } from './sound.js'
 import QR from 'qrcode-generator'
 
 const $ = (id) => document.getElementById(id)
+const chosenLanguage = new URLSearchParams(location.search).get('lang')
+const en = chosenLanguage === 'en' || (chosenLanguage !== 'zh' && /^en\b/i.test(navigator.language))
+const commands = en ? ['', 'Stars', 'Shark', 'Shield', 'Swirl'] : originalCommands
+if (en) {
+  document.documentElement.lang = 'en'
+  document.title = 'Star Tug'
+  $('start').lastChild.textContent = 'Set sail'
+  document.querySelector('#home p').textContent = 'Tow stars to the lighthouse!'
+  document.querySelector('.mission').textContent = '90 seconds · Goal: 30 stars'
+  document.querySelector('.keys').innerHTML = '<kbd>WASD</kbd> or arrows to steer · <kbd>Space</kbd> to dash'
+  document.querySelector('.touch').textContent = 'Drag to steer. Tap the bolt to dash.'
+  document.querySelector('.pad-title').textContent = 'Crowd moves'
+  document.querySelector('#dash b').textContent = 'Dash'
+  document.querySelector('#dash small').textContent = 'Space'
+  document.querySelector('#join span').textContent = 'Invite'
+  document.querySelector('#docktag span').textContent = 'Dock'
+  $('error').textContent = 'Could not load the sea. Enable hardware acceleration in Chrome or Edge and reopen.'
+  const names = {
+    sea: 'Drag to steer the boat', dash: 'Dash (Space)', pause: 'Pause (Esc)', sound: 'Mute',
+    close: 'Close', join: 'Invite viewers', help: 'How to play',
+    map: 'White arrow: boat, yellow: dock, pink: rings, red: sharks',
+  }
+  for (const [id, name] of Object.entries(names)) $(id).setAttribute('aria-label', name)
+}
 const show = (id, yes) => {
   $(id).hidden = !yes
 }
@@ -29,7 +53,8 @@ const xy = (el, x, y) => {
   el.style.top = Math.round(y) + 'px'
 }
 const cmdIcons = ['', 'star', 'shark', 'shield', 'swirl']
-const msg = ['', '星雨落下！', '鲨鱼出没！', '护盾开启', '小心漩涡！']
+const msg = en ? ['', 'Star shower!', 'Shark! Protect your chain.', 'Shield up for 6 seconds!', 'Whirlpool!']
+  : ['', '星雨落下！', '鲨鱼出没！', '护盾开启', '小心漩涡！']
 const audio = new Chimes()
 const webPlay = location.protocol === 'https:'
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -72,7 +97,7 @@ function switchMode(m) {
   show('home', m === 'menu')
   show('hints', m === 'menu')
   show('record', best > 0)
-  label('record', '最高纪录 ' + best + ' 星')
+  label('record', en ? 'Best: ' + best + ' stars' : '最高纪录 ' + best + ' 星')
   show('hud', m === 'play')
   show('pause', m === 'play')
   show('veil', false)
@@ -109,6 +134,13 @@ function menuButton(text, fn, primary = false) {
   $('actions').append(b)
 }
 function help() {
+  if (en) return [
+    ['star', 'Steer with WASD, arrows or a drag. Tow 30 stars into the lighthouse ring in 90 seconds.'],
+    ['goal', 'Dock to score. Every four stars earn a bonus star. Double points in the final 15 seconds.'],
+    ['ring', 'Start at a pink ring, then follow the arrow through two more in ' + RACE_TIME + ' seconds.'],
+    ['shark', 'Sharks bite off your star chain. Dash into one with Space or the bolt to release 3 stars.'],
+    ['shield', 'Shield protects you for 6 seconds. Try Stars, Shark, Shield and Swirl with keys 1–4.'],
+  ].map(([k, v]) => '<p class="left">' + icon(k) + v + '</p>').join('')
   return [
     ['star', '驾驶小船靠近星星，把星链拖进灯塔前的光圈。90 秒内拿到 30 星就达标，再冲 60、100、150 星。'],
     ['goal', '每趟多拖 4 颗就奖励 1 星。最后 15 秒回港得分翻倍，时间到还在海上的星星不计分。'],
@@ -144,15 +176,22 @@ function party() {
     const url = new URL(portrait ? 'portrait.html' : './', location.href).href
     const release = 'v' + document.querySelector('meta[name="version"]').content
     const download = `https://github.com/wind127/star-tug/releases/download/${release}/star-tug-${release}.zip`
+    if (en) return '<p>Scan to play on another phone. Tap Set sail. Scores are separate.</p>' + qrCode(url) +
+      '<p>For shared play, run the local server from source on your computer. The earlier download is in Chinese.</p>'
     return (
       `<p>手机扫码打开${portrait ? '竖屏版' : '网页版'} ${release}，点「出发捞星」就能玩。</p>` +
       qrCode(url) +
       `<p>网页版各自计分。想让朋友在同一局里出招，可以在电脑上<a href="${download}" target="_blank" rel="noopener noreferrer">下载局域网版</a>。</p>`
     )
   }
+  if (en && (!ready || !room))
+    return '<p>Use Node.js 20+ to run <b>node party.cjs</b>. Open the captain URL on the same computer and select Invite. Viewers on the same Wi-Fi can scan the code.</p><p>Playing solo? Try keys 1–4.</p>'
   if (!ready || !room)
     return '<p>双击游戏目录里的 <b>联机试玩.cmd</b>，在电脑浏览器打开窗口里显示的船长网址。</p><p>再点「邀请观众」，同一 Wi-Fi 下的朋友就能扫码出招。需要电脑已安装 Node.js 20 或更高版本。</p><p>单机时也可以用数字键 1 到 4 体验全部互动。</p>'
   const local = room.url.startsWith('http://127.0.0.1:')
+  if (en) return (local ? '<p>Local test only. Join Wi-Fi and restart the server to invite viewers.</p>' :
+    '<p>Scan on the same Wi-Fi. Send one move every 3 seconds.</p>' + qrCode(room.url)) +
+    '<span id="address"></span><p id="online"></p>'
   return (
     (local
       ? '<p>当前仅可本机测试，连接局域网后重启联机服务即可扫码。</p>'
@@ -162,6 +201,11 @@ function party() {
 }
 function summary() {
   const passed = g.score >= GOAL
+  if (en) return '<strong>' + icon('star') + g.score + ' stars</strong><p>' +
+    (passed ? (wasBest ? 'New personal best!' : 'Goal reached!') : 'Dock earlier to bank your stars.') +
+    '</p><div class="stats"><span>Trips<b>' + g.trips + '</b></span><span>Longest chain<b>' + g.bestTow +
+    '</b></span><span>Sharks hit<b>' + g.saves + '</b></span><span>Routes<b>' +
+    g.cleared.size + '/' + routes.length + '</b></span></div><p>Best: ' + best + ' stars</p>'
   const text = passed
     ? ranks[g.rank] + '！' + (wasBest ? '刷新了这台设备的最高纪录。' : '再来一局，试试拖更长的星链。')
     : '还差 ' + (GOAL - g.score) + ' 星。' + (g.tow.length ? '下次记得提前返航！' : '冲刺可以撞开鲨鱼。')
@@ -187,6 +231,7 @@ function summary() {
   )
 }
 function pauseInfo() {
+  if (en) return `<p>${g.score} stars banked, ${g.tow.length} in tow. Dock now for ${g.value} stars.</p><p>Routes: ${g.cleared.size} / ${routes.length}</p>`
   const next = g.race
     ? '跟着箭头穿过下一环！'
     : g.cleared.size < routes.length
@@ -202,7 +247,8 @@ function modal(kind) {
   panel = kind
   show('veil', true)
   sync()
-  const titles = {
+  const titles = en ? { help: 'How to play', pause: 'Paused', join: webPlay ? 'Share game' : 'Invite viewers',
+    end: g.score >= GOAL ? 'Goal reached!' : 'Time’s up' } : {
     help: '怎么玩',
     pause: '靠岸歇一会',
     join: webPlay ? '分享游戏' : '邀请观众',
@@ -215,13 +261,13 @@ function modal(kind) {
   $('content').innerHTML = content[kind]()
   if ($('address')) {
     label('address', room.url)
-    label('online', '已上船 ' + room.count + ' 人')
+    label('online', en ? 'Viewers: ' + room.count : '已上船 ' + room.count + ' 人')
   }
   if (kind === 'end' || kind === 'pause') {
-    menuButton('回到首页', home)
-    if (kind === 'pause') menuButton('怎么玩', () => modal('help'))
-    menuButton(kind === 'end' ? '再玩一局' : '继续航行', kind === 'end' ? start : close, true)
-  } else menuButton(mode === 'play' ? '继续航行' : '知道了', close, true)
+    menuButton(en ? 'Home' : '回到首页', home)
+    if (kind === 'pause') menuButton(en ? 'Help' : '怎么玩', () => modal('help'))
+    menuButton(kind === 'end' ? (en ? 'Again' : '再玩一局') : (en ? 'Resume' : '继续航行'), kind === 'end' ? start : close, true)
+  } else menuButton(mode === 'play' ? (en ? 'Resume' : '继续航行') : (en ? 'Got it' : '知道了'), close, true)
   $('card').scrollTop = 0
   $('actions').lastChild.focus({ preventScroll: true })
 }
@@ -262,11 +308,11 @@ function connect() {
       sync()
       $('join').classList.add('linked')
       $('join').dataset.viewers = room.count
-      $('join').querySelector('span').textContent = '观众 ' + room.count
+    $('join').querySelector('span').textContent = (en ? 'Crew ' : '观众 ') + room.count
       if (panel === 'join') {
         if (!$('address') || $('address').textContent !== room.url) modal('join')
         else {
-          label('online', '已上船 ' + room.count + ' 人')
+          label('online', en ? 'Viewers: ' + room.count : '已上船 ' + room.count + ' 人')
           label('address', room.url)
         }
       }
@@ -276,7 +322,7 @@ function connect() {
     ready = false
     lastState = null
     $('join').classList.remove('linked')
-    $('join').querySelector('span').textContent = '邀请观众'
+    $('join').querySelector('span').textContent = en ? 'Invite' : '邀请观众'
     if (panel === 'join') modal('join')
   }
 }
@@ -288,7 +334,7 @@ function recordCast(n, name) {
   const item = document.createElement('div')
   item.className = n % 2 ? '' : 'bad'
   item.innerHTML = icon(cmdIcons[n]) + '<span></span><b>' + commands[n] + '</b>'
-  item.querySelector('span').textContent = name || '海上事件'
+  item.querySelector('span').textContent = name || (en ? 'At sea' : '海上事件')
   $('log').append(item)
   while ($('log').children.length > 3) $('log').firstChild.remove()
   item.dataset.time = g.time + 3.25
@@ -419,7 +465,7 @@ function update() {
   if (visible) {
     const offset = clamp(h * 0.047, 18, 45)
     xy($('docktag'), port.x, port.y - offset)
-    $('docktag').querySelector('span').textContent = g.tow.length ? '回港 +' + g.value : '回港'
+    $('docktag').querySelector('span').textContent = (en ? 'Dock' : '回港') + (g.tow.length ? ' +' + g.value : '')
   } else if (pointHome) {
     const a = Math.atan2(port.y - boat.y, port.x - boat.x)
     const dx = Math.cos(a),
@@ -445,7 +491,17 @@ function update() {
   }
   xy($('cargo'), boat.x, boat.y + clamp((h / (world.cam.top * 2)) * 2.35, 31, 95))
   let tip = ''
-  if (g.left <= 7 && g.tow.length) tip = '快回港！船后的星星还没入账'
+  if (en) {
+    if (g.left <= 7 && g.tow.length) tip = 'Dock now to score!'
+    else if (g.time < tipUntil) tip = flash
+    else if (g.bonus === 2) tip = 'Double points at the dock!'
+    else if (g.magnet > 0) tip = 'Magnet on! Follow the arrow home.'
+    else if (g.eddies.length) tip = 'Dash through the whirlpool!'
+    else if (!g.trips && g.tow.length) tip = 'Dock at the lighthouse to score'
+    else if (!g.trips && g.time < 4) tip = 'Steer toward the stars'
+    else if (g.time > 11 && g.time < 16) tip = 'Dash at a shark for 3 stars!'
+    else if (!g.tow.length && g.cleared.size < routes.length) tip = 'Try a pink ring on the map'
+  } else if (g.left <= 7 && g.tow.length) tip = '快回港！船后的星星还没入账'
   else if (g.time < tipUntil) tip = flash
   else if (g.bonus === 2) tip = '进港得分 × 2'
   else if (g.magnet > 0) tip = '吸星中，跟着灯塔指针回港！'
@@ -482,12 +538,12 @@ function dash() {
   g.boost()
 }
 function fire(cmd) {
-  if (playing()) g.cast(cmd, '本机体验')
+  if (playing()) g.cast(cmd, en ? 'Local' : '本机体验')
 }
 function controls() {
   if (webPlay) {
-    $('join').setAttribute('aria-label', '分享游戏')
-    $('join').querySelector('span').textContent = '分享游戏'
+    $('join').setAttribute('aria-label', en ? 'Share game' : '分享游戏')
+    $('join').querySelector('span').textContent = en ? 'Share' : '分享游戏'
   }
   $('logo').innerHTML = logo()
   for (const i of document.querySelectorAll('[data-icon]')) i.innerHTML = icon(i.dataset.icon)
@@ -496,14 +552,15 @@ function controls() {
     const b = document.createElement('button')
     b.className = 'cast'
     b.innerHTML = '<small>' + i + '</small>' + icon(cmdIcons[i]) + text
-    b.title = ['', '撒下 7 颗星', '鲨鱼追击星链', '护盾保护 6 秒', '召唤漩涡'][i]
+    b.title = en ? ['', 'Drop 7 stars', 'Shark attacks the chain', 'Shield for 6 seconds', 'Make a whirlpool'][i]
+      : ['', '撒下 7 颗星', '鲨鱼追击星链', '护盾保护 6 秒', '召唤漩涡'][i]
     b.onclick = () => fire(i)
     $('buttons').append(b)
   })
   $('sound').onclick = () => {
     audio.toggle()
     $('sound').innerHTML = icon(audio.enabled ? 'sound' : 'quiet')
-    $('sound').setAttribute('aria-label', audio.enabled ? '关闭声音' : '打开声音')
+    $('sound').setAttribute('aria-label', en ? (audio.enabled ? 'Mute' : 'Unmute') : audio.enabled ? '关闭声音' : '打开声音')
   }
   $('start').onclick = start
   $('close').onclick = close

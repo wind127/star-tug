@@ -18,6 +18,8 @@
 
 **离线玩**　[下载 v1.1.0 游戏包](https://github.com/wind127/star-tug/releases/download/v1.1.0/star-tug-v1.1.0.zip)，解压后打开 `index.html`。想用 9∶16 画面，打开 `竖屏模式.html`。单机无需服务器。网页版「分享游戏」让朋友各自开局。想同一局出招，按下方的局域网说明启动。
 
+主屏和手机端分别跟随各自的浏览器语言。可在任一地址末尾加 `?lang=zh` 或 `?lang=en` 指定中英文。英文主屏点「Set sail」出发，向「Dock」回港。手机端的 Shark 会追击星链，Shield 提供 6 秒保护。部分特效、称号与美术仍为中文。手机英文按钮需用当前源码，v1.1.0 下载包保持中文。
+
 ## 手机扫码试玩
 
 | [普通版 · 跟随屏幕大小](https://wind127.github.io/star-tug/) | [竖屏版 · 固定 9∶16](https://wind127.github.io/star-tug/portrait.html) |
