@@ -14,6 +14,8 @@ export const TAU = Math.PI * 2,
 // Keep the original supply close to home, even when the outer sea is full.
 const INSHORE = 22.5,
   INSHORE_STARS = 47
+// Repeated fractional frames can leave a few picoseconds on the clock.
+const TIME_EPSILON = 1e-9
 export const STAR_COUNT = INSHORE_STARS + 76,
   MAX_STARS = STAR_COUNT + 33
 export const targets = [GOAL, 60, 100, 150]
@@ -131,7 +133,7 @@ export class Voyage {
     return targets[this.rank] || targets.at(-1)
   }
   get bonus() {
-    return this.time >= DURATION - 15 ? 2 : 1
+    return this.left <= 15 + TIME_EPSILON ? 2 : 1
   }
   get value() {
     return (this.tow.length + Math.floor(this.tow.length / 4)) * this.bonus
@@ -290,7 +292,7 @@ export class Voyage {
       return
     }
     race.left -= dt
-    if (race.left <= 1e-9) {
+    if (race.left <= TIME_EPSILON) {
       this.race = null
       this.emit('timeout')
       return
@@ -411,7 +413,10 @@ export class Voyage {
   tick(dt, input = origin) {
     if (this.done) return
     const old = this.bonus
-    this.time = Math.min(DURATION, this.time + dt)
+    // Clip the simulation as well as the clock so a late arrival cannot score.
+    dt = Math.min(dt, this.left)
+    this.time += dt
+    if (this.left <= TIME_EPSILON) this.time = DURATION
     if (old !== this.bonus) this.emit('double')
     for (const k of ['cool', 'dash', 'safe', 'shield', 'magnet']) this[k] = Math.max(0, this[k] - dt)
     this.move(dt, input)

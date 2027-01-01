@@ -15,7 +15,8 @@ async function test() {
       const page = await browser.newPage({ locale, offline: true, viewport: { width: 1024, height: 768 } })
       const errors = []
       page.on('pageerror', error => errors.push(error.message))
-      const open = file => page.goto(pathToFileURL(path.resolve(__dirname, '..', file)).href)
+      const open = (file, search = '') =>
+        page.goto(pathToFileURL(path.resolve(__dirname, '..', file)).href + search)
       await open('index.html')
       assert.equal(await page.locator('#start').innerText(), english ? 'Set sail' : '出发捞星')
       await page.click('#help')
@@ -25,6 +26,13 @@ async function test() {
       await page.locator('#hud').waitFor()
       assert.match(await page.locator('#docktag span').textContent(), english ? /Dock/ : /回港/)
       assert.match(await page.locator('.cast').nth(2).getAttribute('title'), english ? /Shield/ : /护盾/)
+      const override = english ? 'zh' : 'en'
+      await open('竖屏模式.html', '?lang=' + override + '&from=test')
+      assert.equal(await page.locator('iframe').getAttribute('src'), './index.html?lang=' + override)
+      assert.equal(
+        await page.frameLocator('iframe').locator('#start').innerText(),
+        english ? '出发捞星' : 'Set sail',
+      )
       await page.setViewportSize({ width: 360, height: 780 })
       await page.addInitScript(() => {
         window.EventSource = class {

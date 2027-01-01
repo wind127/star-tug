@@ -114,10 +114,12 @@ async function handle(req, res) {
   if (headers['sec-fetch-site'] && !['same-origin', 'none'].includes(headers['sec-fetch-site']))
     return reply(res, 403)
   if (!allow(ip, 120, 10000)) return reply(res, 429, '请稍后重试')
-  if (loopback && method === 'GET' && url === '/portrait') {
+  // Only page requests accept the language override. Keep event and API URLs exact.
+  const pagePath = url.replace(/\?lang=(?:en|zh)$/, '')
+  if (loopback && method === 'GET' && pagePath === '/portrait') {
     return reply(res, 200, readFileSync(join(__dirname, '竖屏模式.html')), 'text/html')
   }
-  if (loopback && method === 'GET' && url === '/') {
+  if (loopback && method === 'GET' && pagePath === '/') {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN')
     let game
     try {
@@ -139,7 +141,7 @@ async function handle(req, res) {
   const item = (headers.cookie || '').split(/;\s*/).find((x) => x.startsWith(cookie + '='))
   let viewer = item && viewers.get(item.slice(cookie.length + 1))
   if (viewer && viewer.ip !== ip) viewer = undefined
-  if (method === 'GET' && url === route) return serveAudience(req, res, ip, viewer)
+  if (method === 'GET' && pagePath === route) return serveAudience(req, res, ip, viewer)
   if (method === 'GET' && url === route + '/watch' && viewer) {
     if (viewer.feeds.size >= 5) return reply(res, 429)
     subscribe(res, viewer.feeds, () => {

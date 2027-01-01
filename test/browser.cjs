@@ -180,6 +180,35 @@ async function main() {
       proc.on('error', fail)
       proc.on('exit', () => fail(Error('Relay stopped')))
     })
+    await desktop.goto(url.origin + '/?lang=en', { waitUntil: 'domcontentloaded' })
+    await desktop.getByRole('button', { name: 'Set sail' }).waitFor()
+    await desktop.locator('#join.linked').waitFor()
+    // Hold a start request while the captain pauses. A late start must never
+    // overwrite the pause on the phone.
+    await desktop.evaluate(() => {
+      const request = window.fetch
+      window.states = []
+      window.fetch = (url, options) => {
+        if (url !== '/state') return request(url, options)
+        window.states.push(JSON.parse(options.body).playing)
+        if (window.states.length === 1) {
+          return new Promise((resolve) => {
+            window.finishStart = () => resolve({ ok: true })
+          })
+        }
+        return Promise.resolve({ ok: true })
+      }
+    })
+    await desktop.click('#start')
+    await desktop.waitForFunction(() => window.states.length === 1)
+    await desktop.click('#pause')
+    assert.deepEqual(await desktop.evaluate(() => window.states), [true])
+    await desktop.evaluate(() => window.finishStart())
+    await desktop.waitForFunction(() => window.states.length === 2)
+    assert.deepEqual(await desktop.evaluate(() => window.states), [true, false])
+    console.log('OK: delayed start followed by pause')
+    await desktop.goto(url.origin + '/portrait?lang=en', { waitUntil: 'domcontentloaded' })
+    await desktop.frameLocator('iframe').getByRole('button', { name: 'Set sail' }).waitFor()
     await desktop.goto(url.origin + '/portrait', { waitUntil: 'domcontentloaded' })
     const host = desktop.frameLocator('iframe')
     await host.locator('#join.linked').waitFor()
@@ -190,6 +219,8 @@ async function main() {
       hasTouch: true,
     })
     phone.on('pageerror', (err) => errors.push(err.message))
+    await phone.goto(url.href + '?lang=en', { waitUntil: 'domcontentloaded' })
+    assert.match(await phone.locator('.deck button').nth(1).innerText(), /Shark/)
     await phone.goto(url.href, { waitUntil: 'domcontentloaded' })
     await phone.fill('#name', '蓝莓船员')
     await host.getByText('观众 1', { exact: true }).waitFor()

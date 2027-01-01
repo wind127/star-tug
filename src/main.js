@@ -74,6 +74,7 @@ let time = 0,
   readyUntil = 0,
   flash = '',
   cargoKey = '',
+  sendingState = false,
   lastState = null
 let dragging = null,
   point = null,
@@ -283,22 +284,31 @@ function close() {
   prev = performance.now()
   sync()
 }
-function sync() {
+async function sync() {
   const on = playing()
-  if (!ready || on === lastState) return
+  if (!ready || sendingState || on === lastState) return
+  sendingState = true
   lastState = on
-  fetch('/state', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ playing: on }),
-  })
-    .then((r) => {
-      if (!r.ok) throw Error()
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 5000)
+  try {
+    const response = await fetch('/state', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ playing: on }),
+      signal: controller.signal,
     })
-    .catch(() => {
-      lastState = null
-      if (ready) setTimeout(sync, 1200)
-    })
+    if (!response.ok) throw Error()
+  } catch {
+    lastState = null
+    if (ready) setTimeout(sync, 1200)
+    return
+  } finally {
+    clearTimeout(timeout)
+    sendingState = false
+  }
+  // Publish only the latest transition after the relay has applied this one.
+  sync()
 }
 function connect() {
   if (location.protocol !== 'http:' || location.hostname !== '127.0.0.1') return
@@ -312,7 +322,7 @@ function connect() {
       sync()
       $('join').classList.add('linked')
       $('join').dataset.viewers = room.count
-    $('join').querySelector('span').textContent = (en ? 'Crew ' : '观众 ') + room.count
+      $('join').querySelector('span').textContent = (en ? 'Crew ' : '观众 ') + room.count
       if (panel === 'join') {
         if (!$('address') || $('address').textContent !== room.url) modal('join')
         else {

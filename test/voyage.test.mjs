@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Voyage, dist, LIMIT, origin, GOAL, islands, STAR_COUNT, MAX_STARS } from '../src/game.js'
+import {
+  Voyage, dist, LIMIT, origin, GOAL, islands, STAR_COUNT, MAX_STARS, DOCK, DURATION,
+} from '../src/game.js'
 
 function run(g, seconds, x = 0, z = 0) {
   for (let i = 0; i < Math.ceil(seconds * 90); i++) g.tick(1 / 90, { x, z })
@@ -47,6 +49,40 @@ test('one bonus for every four, double only at final fifteen seconds', () => {
     run(g, 0.02)
     assert.equal(g.score, expected)
     assert.equal(g.trips, 1)
+  }
+})
+test('a dash can bank only if it reaches the harbor before time runs out', () => {
+  for (const [distance, score] of [
+    [0.01, 20],
+    [0.1, 0],
+  ]) {
+    const g = atSea()
+    chain(g, 8)
+    Object.assign(g.boat, { x: 0, z: DOCK + distance, a: Math.PI, vz: -23 })
+    g.boost()
+    g.time = DURATION - 0.001
+    g.tick(1 / 90)
+    assert.equal(g.done, true)
+    assert.equal(g.score, score)
+    assert.ok(Math.abs(g.boat.z - (DOCK + distance - 0.023)) < 1e-9)
+  }
+})
+test('bonus and finish fire on the intended frame across refresh rates', () => {
+  for (const hz of [60, 75, 90, 144]) {
+    const events = []
+    const g = new Voyage(7, (e) => events.push(e.type))
+    g.stars = []
+    g.nextShark = g.nextRain = g.nextEddy = g.spawn = Infinity
+    for (let frame = 1; frame <= DURATION * hz; frame++) {
+      for (let t = 1 / hz; t > 0; t -= 1 / 90) g.tick(Math.min(t, 1 / 90))
+      if (frame === (DURATION - 15) * hz - 1) assert.equal(g.bonus, 1)
+      if (frame === (DURATION - 15) * hz) assert.equal(g.bonus, 2)
+      if (frame === DURATION * hz - 1) assert.equal(g.done, false)
+    }
+    assert.equal(g.done, true)
+    assert.equal(g.left, 0)
+    g.tick(1 / hz)
+    assert.deepEqual(events, ['double', 'end'])
   }
 })
 test('banking during a dash keeps its 3.2s cooldown', () => {

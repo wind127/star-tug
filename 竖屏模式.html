@@ -24,7 +24,14 @@ function fit(){
   game.style.transform='translate(-50%,-50%) scale('+w/base+')'
 }
 fit()
-game.src=location.protocol==='file:'?'./index.html':'./'
+const lang=new URLSearchParams(location.search).get('lang')
+const override=lang==='zh'||lang==='en'?'?lang='+lang:''
+game.src=(location.protocol==='file:'?'./index.html':'./')+override
+if(lang==='en'||(lang!=='zh'&&/^en\b/i.test(navigator.language))){
+  document.documentElement.lang='en'
+  document.title='Star Tug · Portrait'
+  game.title='Star Tug in 9:16 portrait mode'
+}
 addEventListener('resize',fit)
 </script>
 </body>
